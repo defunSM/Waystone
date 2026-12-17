@@ -32,15 +32,25 @@ Then run `waystone`. Requires Hyprland (hotkeys are bound dynamically via `hyprc
 
 ## Screenshots
 
-**Item price check** — hover + `Alt+Z`: parsed mods on the left, live listings on the right; league selector and login sit on top.
+Seller names in these shots are placeholders.
+
+**Item price check**: hover an item and press `Alt+Z` (or controller Share). The parsed mods on the left have tier tags and a switch each; the lowest listing and live listings are on the right. Change mods, then press Search (it turns yellow while changes are pending).
 
 ![Item price check](screenshots/Item_lookup.png)
 
-**Currency lookup** — exchange rates against exalted/divine, stack value, and price trend from poe2scout.
+**Controller navigation**: the D-pad or left stick moves through the mods, Search, Trade site and the listings; left/right switches panes. A selected listing shows its item card, and A opens it on the trade site.
+
+![Controller navigation](screenshots/Controller_nav.png)
+
+**Settings**: the gear button swaps the listings for text size, the auto-search switch and the full keybind list.
+
+![Settings](screenshots/Settings.png)
+
+**Currency lookup**: exchange rates against exalted/divine, stack value, and offers from poe2scout.
 
 ![Currency lookup](screenshots/Currency_lookup.png)
 
-**Unique scan** — `Alt+X` scans the screen (here a Ritual window) and prices every unique it recognizes.
+**Unique scan**: `Alt+X` scans the screen (here a Ritual window) and prices every unique it recognizes.
 
 ![Unique scan](screenshots/auto_Scan.png)
 
