@@ -106,7 +106,11 @@ class App:
         try:
             text = capture.grab_item_text(self.cfg["game_window_class"])
             if text is None:
-                GLib.idle_add(self._deliver_error, gen, "not an item")
+                # Open the panel for this one: show_error alone only
+                # updates a panel that's already visible.
+                GLib.idle_add(self._show_loading, gen)
+                GLib.idle_add(self._deliver_error, gen,
+                              "nothing copied: hover the item with the mouse cursor")
                 return
             # Only now open the panel (see on_activated).
             GLib.idle_add(self._show_loading, gen)
@@ -240,6 +244,7 @@ class App:
 
     def on_pad(self, kind, value):
         if kind == "key" and value == gamepad.KEY_RECORD:
+            _LOG.info("controller Share pressed")
             self.on_activated("price-check")
             return
         panel = self.panel

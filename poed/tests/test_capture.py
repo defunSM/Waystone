@@ -84,6 +84,7 @@ def test_grab_retries_inject_once_on_first_failure(monkeypatch):
         return len(inject_calls) > 1
 
     monkeypatch.setattr(capture, "_inject_copy", fake_inject)
+    monkeypatch.setattr(capture, "_set_clipboard", lambda t: None)
     reads = iter(["stale-old", ITEM])
     monkeypatch.setattr(capture, "_read_clipboard", lambda: next(reads))
 
@@ -95,6 +96,7 @@ def test_grab_retries_inject_once_on_first_failure(monkeypatch):
 
 def test_grab_changed_content_accepted(monkeypatch):
     monkeypatch.setattr(capture, "is_game_focused", lambda gc: True)
+    monkeypatch.setattr(capture, "_set_clipboard", lambda t: None)
     monkeypatch.setattr(capture, "_inject_copy", lambda: True)
     reads = iter(["stale-old", ITEM])
     monkeypatch.setattr(capture, "_read_clipboard", lambda: next(reads))
@@ -104,15 +106,37 @@ def test_grab_changed_content_accepted(monkeypatch):
 def test_grab_non_item_rejected(monkeypatch):
     monkeypatch.setattr(capture, "is_game_focused", lambda gc: True)
     monkeypatch.setattr(capture, "_inject_copy", lambda: True)
+    monkeypatch.setattr(capture, "_set_clipboard", lambda t: None)
+    monkeypatch.setattr(capture, "_SLEEP", 0)
     monkeypatch.setattr(capture, "_read_clipboard", lambda: "just some chat text")
     assert grab_item_text("steam_app_2694490") is None
 
 
-def test_grab_unchanged_stale_item_accepted_on_final_retry(monkeypatch):
+def test_grab_failed_copy_never_returns_stale_item(monkeypatch):
+    """Nothing hovered: the game copies nothing. The old item must not be
+    re-priced, and the user's clipboard is put back."""
     monkeypatch.setattr(capture, "is_game_focused", lambda gc: True)
     monkeypatch.setattr(capture, "_inject_copy", lambda: True)
-    # clipboard never changes; same item text before and after every read.
-    monkeypatch.setattr(capture, "_read_clipboard", lambda: ITEM)
+    monkeypatch.setattr(capture, "_SLEEP", 0)
+    clip = {"v": ITEM}
+    sets = []
+
+    def fake_set(text):
+        sets.append(text)
+        clip["v"] = text or ""
+
+    monkeypatch.setattr(capture, "_set_clipboard", fake_set)
+    monkeypatch.setattr(capture, "_read_clipboard", lambda: clip["v"])
+    assert grab_item_text("steam_app_2694490") is None
+    assert sets == [None, ITEM]  # cleared, then restored
+
+
+def test_grab_same_item_twice_still_works(monkeypatch):
+    monkeypatch.setattr(capture, "is_game_focused", lambda gc: True)
+    monkeypatch.setattr(capture, "_set_clipboard", lambda t: None)
+    monkeypatch.setattr(capture, "_inject_copy", lambda: True)
+    reads = iter([ITEM, ITEM])  # baseline, then the fresh copy (same text)
+    monkeypatch.setattr(capture, "_read_clipboard", lambda: next(reads))
     assert grab_item_text("steam_app_2694490") == ITEM
 
 

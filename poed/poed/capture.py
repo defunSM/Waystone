@@ -73,23 +73,37 @@ def grab_item_text(game_class: str) -> str | None:
     if not is_game_focused(game_class):
         _LOG.info("copy: game not focused (niri app_id=%s)", niri.focused_app_id())
         return None
+    # Clear first, so the only item text we can read back is a fresh copy.
+    # Without this a failed copy (nothing hovered) silently re-priced
+    # whatever item was already on the clipboard.
     baseline = _read_clipboard()
+    _set_clipboard(None)
     t0 = time.monotonic()
     ok = _inject_copy()
     if not ok:
         # First inject failed (ydotool non-zero exit); retry once before giving up.
         ok = _inject_copy()
-    text = baseline
+    text = ""
     for _ in range(_RETRIES):
         text = _read_clipboard()
-        if text != baseline and _looks_like_item(text):
+        if _looks_like_item(text):
             _LOG.info("copy: item after %.0fms", (time.monotonic() - t0) * 1000)
             return text
         time.sleep(_SLEEP)
-    # Clipboard may not have changed (same item price-checked twice); accept
-    # whatever is there now if it still looks like an item.
     _LOG.info(
-        "copy: no new item after %.0fms (inject_ok=%s changed=%s clipboard=%s)",
-        (time.monotonic() - t0) * 1000, ok, text != baseline, _head(text),
+        "copy: nothing copied after %.0fms (inject_ok=%s clipboard=%s)",
+        (time.monotonic() - t0) * 1000, ok, _head(text),
     )
-    return text if _looks_like_item(text) else None
+    if baseline:
+        _set_clipboard(baseline)  # give the user their clipboard back
+    return None
+
+
+def _set_clipboard(text: str | None) -> None:
+    """wl-copy the text, or clear the clipboard for None. Best effort."""
+    cmd = ["wl-copy", "--clear"] if text is None else ["wl-copy"]
+    try:
+        subprocess.run(cmd, input=(text or "").encode(), timeout=1.0,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
