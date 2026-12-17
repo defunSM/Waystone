@@ -57,6 +57,8 @@ def item_card(item: dict | None) -> dict | None:
         "rarity": item.get("rarity", ""),
         "icon": item.get("iconPath"),
         "props": item.get("props", []),
+        "chips": item.get("chips", []),
+        "stats": item.get("stats", []),
         "groups": groups,
     }
 

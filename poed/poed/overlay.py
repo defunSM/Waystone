@@ -123,6 +123,7 @@ scale value { color: #b4befe; font-family: "JetBrains Mono", monospace; font-siz
 .poe-cur-dim { color: #a6adc8; font-size: 13px; }
 .poe-cur-th { color: #9399b2; font-size: 12px; font-weight: 600; }
 .poe-stat { background: rgba(17,17,27,0.45); border: 1px solid rgba(205,214,244,0.06); border-radius: 12px; padding: 12px 14px; }
+.poe-stat-val { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 15px; font-weight: 600; }
 .poe-stat-num { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 26px; }
 .poe-kbd-plain { font-family: "JetBrains Mono", monospace; color: #9399b2; font-size: 12px; }
 separator { background: rgba(205,214,244,0.07); min-height: 1px; }
@@ -1008,11 +1009,30 @@ class OverlayPanel:
             info.append(_label(f"<b>{_esc(card.get('name', ''))}</b>", name_css, wrap=False))
             if card.get("base"):
                 info.append(_label(_esc(card["base"]), "poe-base", wrap=False))
+            if card.get("chips"):
+                chips = Gtk.Box(spacing=6)
+                chips.set_margin_top(6)
+                for c in card["chips"]:
+                    chips.append(_label(_esc(c), "poe-chip", wrap=False))
+                info.append(chips)
         # Props (Quality/Evasion/ES/Armour/RW/ilvl etc.) render directly under the
         # name/base block, same filter-row widget as stats but routed to {"p": key}.
         info.set_valign(Gtk.Align.CENTER)
         head.append(info)
         box.append(head)
+        if card and card.get("stats"):
+            # Headline numbers as tiles, up to three per row.
+            grid = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True)
+            for i, st in enumerate(card["stats"]):
+                t = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
+                t.add_css_class("poe-stat")
+                t.append(_label(_esc(st["label"]), "poe-dim", wrap=False))
+                val = _label(_esc(st["value"]), "poe-stat-val", wrap=False)
+                val.set_ellipsize(Pango.EllipsizeMode.END)  # never widen the column
+                val.set_tooltip_text(st["value"])
+                t.append(val)
+                grid.attach(t, i % 3, i // 3, 1, 1)
+            box.append(grid)
         # Props get the full column width; beside the icon they wrap per word.
         if prop_rows:
             box.append(_label("PROPERTIES", "poe-label", wrap=False))

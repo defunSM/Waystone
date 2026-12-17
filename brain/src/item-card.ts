@@ -13,6 +13,8 @@ export interface ItemCard {
   rarity?: string;
   iconUrl?: string;
   props: Array<{ text: string; value: string }>;
+  chips: string[]; // rarity, ilvl, sockets: header tags
+  stats: Array<{ label: string; value: string }>; // headline weapon/armour numbers
   mods: Record<
     "rune" | "skill" | "implicit" | "corruption" | "prefix" | "suffix" | "explicit",
     CardLine[]
@@ -66,6 +68,31 @@ function renderStat(s: ParsedStat, rawText: string): string {
   return template.replace(/#/g, v);
 }
 
+// Headline numbers read straight from the copied property lines, so ranges
+// ("17-78") and display rounding ("8.50%") match the game's tooltip.
+const STAT_LINES: Array<[string, string]> = [
+  ["Physical Damage", "Physical"],
+  ["Attacks per Second", "Attacks / s"],
+  ["Critical Hit Chance", "Crit"],
+  ["Armour", "Armour"],
+  ["Evasion Rating", "Evasion"],
+  ["Energy Shield", "Energy Shield"],
+  ["Runic Ward", "Runic Ward"],
+  ["Block chance", "Block"],
+  ["Spirit", "Spirit"],
+];
+
+function headlineStats(rawText: string): ItemCard["stats"] {
+  const out: ItemCard["stats"] = [];
+  for (const [line, label] of STAT_LINES) {
+    const m = rawText.match(new RegExp(`^${line}: (.+)$`, "m"));
+    if (!m) continue;
+    // "23-27 (fire), 10-18 (cold)" -> "23-27, 10-18"; drop "(augmented)".
+    out.push({ label, value: m[1].replace(/\s*\([a-z]+\)/g, "").trim() });
+  }
+  return out;
+}
+
 export function buildItemCard(item: ParsedItem): ItemCard {
   // parseClipboard's runtime object is a ParserState carrying name/baseType
   // (Parser.ts:52-56); the static type hides them.
@@ -110,12 +137,20 @@ export function buildItemCard(item: ParsedItem): ItemCard {
     }
   }
 
+  const chips: string[] = [];
+  if (item.rarity) chips.push(item.rarity);
+  if (item.itemLevel != null) chips.push(`ilvl ${item.itemLevel}`);
+  const sockets = rawText.match(/^Sockets: (.+)$/m)?.[1].trim().split(/\s+/).length ?? 0;
+  if (sockets) chips.push(`${sockets} socket${sockets > 1 ? "s" : ""}`);
+
   return {
     name: st.name ?? item.info.name,
     baseType: st.baseType,
     rarity: item.rarity,
     iconUrl: item.info.icon,
     props,
+    chips,
+    stats: headlineStats(rawText),
     mods,
   };
 }

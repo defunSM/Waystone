@@ -98,3 +98,16 @@ it("corruption enhancement mods get their own card bucket", async () => {
   // "Companions have 35% increased maximum Life" legitimately stays explicit.
   expect(card.mods.explicit.some((l) => l.text.includes("39 to maximum Life"))).toBe(false);
 });
+
+it("item card carries rarity/ilvl/socket chips and headline weapon stats", async () => {
+  const { parseClipboard } = await import("@/parser");
+  const { buildItemCard } = await import("../src/item-card");
+  const text = readFileSync(new URL("./fixtures/rare-crossbow-hyphen.txt", import.meta.url), "utf8");
+  const card = buildItemCard(parseClipboard(text)._unsafeUnwrap());
+  expect(card.chips[0]).toBe("Rare");
+  expect(card.chips).toContain("ilvl 73");
+  expect(card.stats.map((s) => s.label)).toEqual(
+    expect.arrayContaining(["Physical", "Attacks / s", "Crit"]));
+  expect(card.stats.find((s) => s.label === "Physical")!.value).toMatch(/^\d+-\d+$/);
+  expect(card.stats.every((s) => !s.value.includes("("))).toBe(true);
+});
