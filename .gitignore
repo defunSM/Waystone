@@ -11,3 +11,6 @@ packaging/pkg/
 packaging/waystone/
 packaging/*.pkg.tar*
 packaging/*.log
+
+# Holds POESESSID (account access). The real one lives in ~/.config/waystone/.
+config.toml
