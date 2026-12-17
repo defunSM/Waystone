@@ -41,7 +41,10 @@ def _inject_copy() -> bool:
     # keymap gets mangled by xwayland-satellite, so Ctrl+Alt+C reached X11 apps
     # as Escape (verified 2026-12-17). 60ms key delay: a bare ctrl+c can race
     # the game's input polling and deliver 'c' without ctrl, which opens the
-    # character panel. Small TOCTOU vs the focus guard; worst case a stray
+    # character panel. Only two gaps need that: modifiers held before C goes
+    # down, and C held before it goes up. "0" is a no-op token that ydotool
+    # turns into one more delay, so a 20ms step pads just those gaps to 60ms
+    # (200ms total instead of 360ms with -d 60 after every event). Small TOCTOU vs the focus guard; worst case a stray
     # Ctrl+Alt+C lands elsewhere, which is harmless.
     # Ctrl+ALT+C: the game's "advanced item text" copy. Plain Ctrl+C lacks the
     # { Prefix Modifier ... (Tier: N) } blocks the parser needs to categorise
@@ -49,8 +52,8 @@ def _inject_copy() -> bool:
     # evdev codes: 29 KEY_LEFTCTRL, 56 KEY_LEFTALT, 46 KEY_C; :1 down, :0 up.
     try:
         r = subprocess.run(
-            ["ydotool", "key", "-d", "60",
-             "29:1", "56:1", "46:1", "46:0", "56:0", "29:0"],
+            ["ydotool", "key", "-d", "20",
+             "29:1", "56:1", "0", "0", "46:1", "0", "0", "46:0", "56:0", "29:0"],
             capture_output=True,
             text=True,
             timeout=2.0,

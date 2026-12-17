@@ -282,3 +282,47 @@ it("PriceLogs: missing PriceLogs yields empty history", async () => {
   expect(entry).not.toBeNull();
   expect(entry!.history).toEqual([]);
 });
+
+it("priceMap: expired cache answers at once and refreshes in the background", async () => {
+  wireHappyPath();
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  const m1 = await priceMap(LEAGUE);
+  const before = proxy.mock.calls.length;
+  // 16 minutes later poe2scout hangs: the caller must still get the old map.
+  clock.mockReturnValue(now + 16 * 60 * 1000);
+  proxy.mockImplementation(() => new Promise(() => {}));
+  expect(await priceMap(LEAGUE)).toBe(m1);
+  expect(proxy.mock.calls.length).toBeGreaterThan(before);
+  clock.mockRestore();
+});
+
+it("priceMap: a failed refresh keeps the old map and waits before retrying", async () => {
+  wireHappyPath();
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  const m1 = await priceMap(LEAGUE);
+  clock.mockReturnValue(now + 16 * 60 * 1000);
+  proxy.mockImplementation(async () => {
+    throw new Error("down");
+  });
+  expect(await priceMap(LEAGUE)).toBe(m1);
+  await new Promise((r) => setTimeout(r, 0)); // let the failed refresh settle
+  const calls = proxy.mock.calls.length;
+  expect((await priceMap(LEAGUE)).get("mirror")?.price).toBe(12000);
+  expect(proxy.mock.calls.length).toBe(calls); // no retry within RETRY_MS
+  clock.mockRestore();
+});
+
+it("uniquePriceMap: expired cache answers at once and refreshes in the background", async () => {
+  wireUniques();
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  const m1 = await uniquePriceMap(LEAGUE);
+  const before = proxy.mock.calls.length;
+  clock.mockReturnValue(now + 16 * 60 * 1000);
+  proxy.mockImplementation(() => new Promise(() => {}));
+  expect(await uniquePriceMap(LEAGUE)).toBe(m1);
+  expect(proxy.mock.calls.length).toBeGreaterThan(before);
+  clock.mockRestore();
+});

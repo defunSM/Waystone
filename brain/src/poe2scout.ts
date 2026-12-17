@@ -27,6 +27,8 @@ import { Host } from "./stubs/IPC";
 const BASE = "api.poe2scout.com";
 const REALM = "poe2";
 const TTL_MS = 15 * 60 * 1000;
+// After a failed refresh, retry this soon rather than on every lookup.
+const RETRY_MS = 60 * 1000;
 const PER_PAGE = 250;
 
 export interface ScoutPrice {
@@ -149,12 +151,16 @@ function fresh(league: string): Snapshot | null {
   return null;
 }
 
-// Return a warmed snapshot, refreshing if stale/missing. Concurrent callers
-// share a single in-flight warm. On failure, keep the last-good snapshot (or
-// fall back to an empty snapshot) and never throw.
+// Return a warmed snapshot. Concurrent callers share a single in-flight warm.
+// An expired snapshot for the same league is served at once while the refresh
+// runs in the background (prices a few minutes old are fine for a lookup;
+// waiting seconds for poe2scout is not). Only a missing snapshot awaits the
+// network. On failure, keep the last-good snapshot (or fall back to an empty
+// one) and never throw.
 async function snapshot(league: string): Promise<Snapshot> {
   const hit = fresh(league);
   if (hit) return hit;
+  const stale = cache && cache.league === league ? cache : null;
 
   if (!inflight) {
     inflight = warm(league)
@@ -167,7 +173,7 @@ async function snapshot(league: string): Promise<Snapshot> {
         // (still cached so we don't hammer a failing API every lookup).
         const fallback: Snapshot =
           cache && cache.league === league
-            ? cache
+            ? { ...cache, expires: Date.now() + RETRY_MS }
             : {
                 league,
                 map: new Map(),
@@ -181,7 +187,7 @@ async function snapshot(league: string): Promise<Snapshot> {
         inflight = null;
       });
   }
-  return inflight;
+  return stale ?? inflight;
 }
 
 /**
@@ -269,13 +275,15 @@ async function fetchUniqueMap(league: string): Promise<Map<string, UniquePrice>>
 
 /**
  * Warmed unique price map for `league` (Name -> {price, quantity, iconUrl}).
- * 15-minute TTL; concurrent callers share one in-flight pull. Never throws —
- * last-good (or empty) map on failure, same contract as priceMap().
+ * 15-minute TTL; concurrent callers share one in-flight pull; an expired map
+ * is served while it refreshes in the background, as in snapshot(). Never
+ * throws — last-good (or empty) map on failure, same contract as priceMap().
  */
 export async function uniquePriceMap(league: string): Promise<Map<string, UniquePrice>> {
   if (uniqueCache && uniqueCache.league === league && uniqueCache.expires > Date.now()) {
     return uniqueCache.map;
   }
+  const stale = uniqueCache && uniqueCache.league === league ? uniqueCache : null;
   if (!uniqueInflight) {
     uniqueInflight = fetchUniqueMap(league)
       .then((map) => {
@@ -285,7 +293,7 @@ export async function uniquePriceMap(league: string): Promise<Map<string, Unique
       .catch(() => {
         const fallback: UniqueSnapshot =
           uniqueCache && uniqueCache.league === league
-            ? uniqueCache
+            ? { ...uniqueCache, expires: Date.now() + RETRY_MS }
             : { league, map: new Map(), expires: Date.now() + TTL_MS };
         uniqueCache = fallback;
         return fallback;
@@ -294,7 +302,7 @@ export async function uniquePriceMap(league: string): Promise<Map<string, Unique
         uniqueInflight = null;
       });
   }
-  return (await uniqueInflight).map;
+  return (stale ?? (await uniqueInflight)).map;
 }
 
 /** Test seam for the unique snapshot. */

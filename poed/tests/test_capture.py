@@ -159,4 +159,9 @@ def test_inject_copy_uses_uinput_keycodes(monkeypatch):
     assert _inject_copy() is True
     argv = seen["argv"]
     assert argv[:2] == ["ydotool", "key"]
-    assert argv[-6:] == ["29:1", "56:1", "46:1", "46:0", "56:0", "29:0"]
+    keys = [a for a in argv[4:] if a != "0"]
+    assert keys == ["29:1", "56:1", "46:1", "46:0", "56:0", "29:0"]
+    # 60ms+ held before C goes down and before it comes up (-d 20, two pads)
+    i = argv.index("46:1")
+    assert argv[2:4] == ["-d", "20"]
+    assert argv[i - 2:i] == ["0", "0"] and argv[i + 1:i + 3] == ["0", "0"]

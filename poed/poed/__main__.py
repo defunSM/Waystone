@@ -213,6 +213,24 @@ class App:
 
         threading.Thread(target=run_logout, daemon=True).start()
 
+    def warm_prices(self):
+        """Pull the league's prices and icons in the background, so the first
+        Alt+X / Alt+S / currency look-up doesn't wait seconds for poe2scout.
+        The brain shares one in-flight pull, so a scan started meanwhile just
+        joins it."""
+        league = self.cfg["league"]
+
+        def run():
+            t0 = time.monotonic()
+            try:
+                self.brain.request({"cmd": "uniqueprices", "league": league}, timeout=120.0)
+            except (RuntimeError, OSError, TimeoutError) as e:
+                _LOG.warning("price warm-up failed: %s", e)
+                return
+            _LOG.info("prices warm for %s in %.1fs", league, time.monotonic() - t0)
+
+        threading.Thread(target=run, daemon=True).start()
+
     def on_league_changed(self, league):
         if league == self.cfg["league"]:
             return
@@ -222,6 +240,7 @@ class App:
             config.save_league(None, league)
         except OSError as e:
             _LOG.warning("could not persist league: %s", e)
+        self.warm_prices()
         # Old-league badges are wrong now; next Alt+X scans the new league.
         if self.badges is not None:
             self.badges.hide()
@@ -430,6 +449,7 @@ class App:
             GLib.idle_add(self.panel.set_leagues, names)
 
         threading.Thread(target=fetch_leagues, daemon=True).start()
+        self.warm_prices()
 
         if not niri.config_has_include():
             _LOG.warning(
