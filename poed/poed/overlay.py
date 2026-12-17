@@ -565,6 +565,11 @@ class OverlayPanel:
         cur = self._pad_current()
         if cur is None:
             return
+        nxt = cur.get("right_to" if direction > 0 else "left_to")
+        if nxt is not None:
+            self._nav_i = self._nav.index(nxt)
+            self._nav_highlight()
+            return
         side = cur.get("side", "left")
         want = "right" if direction > 0 else "left"
         if side == want:
@@ -1064,6 +1069,9 @@ class OverlayPanel:
         btn_row.append(search_btn)
         self._nav.append({"widget": search_btn, "activate": self._search_cb})
         btn_row.append(self._trade_button(result))
+        # Side by side: right from Search reaches Trade site, left comes back.
+        self._nav[-2]["right_to"] = self._nav[-1]
+        self._nav[-1]["left_to"] = self._nav[-2]
         btn_row.append(spinner)
         box.append(btn_row)
 
