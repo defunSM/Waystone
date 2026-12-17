@@ -81,6 +81,9 @@ entry.poe-vbox:focus-within { border-color: #b4befe; }
 .poe-stat-off { color: #6c7086; font-size: 13px; }
 .poe-pad-focus { background: rgba(180,190,254,0.10); border-radius: 10px;
     box-shadow: inset 0 0 0 1px #b4befe; }
+button.poe-pad-focus, button.poe-btn-primary.poe-pad-focus, button.poe-tile.poe-pad-focus {
+    outline: 2px solid #cdd6f4; outline-offset: 2px; }
+button.poe-tile { padding: 0; border: none; background: none; box-shadow: none; }
 switch.poe-sw { min-width: 28px; min-height: 14px; padding: 2px; border: none;
     border-radius: 99px; background: #45475a; box-shadow: none; }
 switch.poe-sw:checked { background: #a6e3a1; }
@@ -782,9 +785,18 @@ class OverlayPanel:
             rarity = (card.get("rarity") or "").lower()
             if rarity in ("rare", "unique", "magic"):
                 tile.add_css_class(f"poe-icon-tile-{rarity}")
-            tile.set_valign(Gtk.Align.START)
             tile.append(icon)
-            head.append(tile)
+            # The icon opens the item's poe2wiki page.
+            wiki = Gtk.Button(child=tile, tooltip_text="Open on poe2wiki", valign=Gtk.Align.START)
+            wiki.add_css_class("poe-tile")
+            wiki.set_cursor_from_name("pointer")
+
+            def _open_wiki(_b=None, card=card):
+                self._open_uri(views.wiki_url(card))
+
+            wiki.connect("clicked", _open_wiki)
+            self._nav.append({"widget": wiki, "activate": _open_wiki})
+            head.append(wiki)
         info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         info.set_hexpand(True)
         if card:
@@ -873,16 +885,18 @@ class OverlayPanel:
         btn.add_css_class("poe-btn")
 
         def _on_click(_btn):
-            url = views.trade_url(result, self._cfg["league"])
-            try:
-                Gio.AppInfo.launch_default_for_uri(url, None)
-            except GLib.Error as e:
-                self.show_error(f"could not open browser: {e.message}")
+            self._open_uri(views.trade_url(result, self._cfg["league"]))
 
         btn.connect("clicked", _on_click)
         self._nav.append({"widget": btn, "activate": lambda: _on_click(None),
                           "trade": True})
         return btn
+
+    def _open_uri(self, url: str) -> None:
+        try:
+            Gio.AppInfo.launch_default_for_uri(url, None)
+        except GLib.Error as e:
+            self.show_error(f"could not open browser: {e.message}")
 
     def _filter_row(self, r: dict) -> Gtk.Widget:
         """Editable+toggleable filter row, shared by stats and props.

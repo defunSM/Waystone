@@ -780,3 +780,11 @@ def test_step_min():
     assert step_min(240, +1) == 250         # >= 100: steps of 10
     assert step_min(2.5, +1) == 3           # fractional rounds onto the step
     assert step_min(0, -1) == 0             # never below zero
+
+
+def test_wiki_url():
+    from poed import views
+    assert views.wiki_url({"name": "The Eternal Spark", "base": "Crystal Focus", "rarity": "Unique"}) \
+        == "https://www.poe2wiki.net/wiki/The_Eternal_Spark"
+    assert views.wiki_url({"name": "Sol Core", "base": "Piercing Crossbow", "rarity": "Rare"}) \
+        == "https://www.poe2wiki.net/wiki/Piercing_Crossbow"

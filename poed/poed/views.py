@@ -60,6 +60,13 @@ def item_card(item: dict | None) -> dict | None:
     }
 
 
+def wiki_url(card: dict) -> str:
+    """poe2wiki page: uniques by name, everything else by base type."""
+    from urllib.parse import quote
+    page = card["name"] if card.get("rarity") == "Unique" or not card.get("base") else card["base"]
+    return "https://www.poe2wiki.net/wiki/" + quote(page.replace(" ", "_"))
+
+
 def _dominant_currency(listings: list[dict]) -> str:
     counts: dict[str, int] = {}
     for l in listings:
@@ -413,11 +420,12 @@ def keybind_rows(cfg: dict) -> list[tuple[str, str]]:
         ("Alt+X", "Scan screen for uniques"),
         ("Esc  /  B", "Close panel"),
         ("Click mod text", "Toggle mod on/off in search"),
+        ("Click item icon", "Open item on poe2wiki"),
         ("Number box", "Minimum value for that mod"),
         ("Drag ⠿⠿⠿ strip", "Move panel"),
         ("Drag ◢ corner", "Resize panel"),
-        ("D-pad ↑ ↓", "Controller: select mod / button"),
-        ("D-pad ← →", "Controller: lower / raise minimum"),
+        ("D-pad / stick ↑ ↓", "Controller: select mod / button"),
+        ("D-pad / stick ← →", "Controller: lower / raise minimum"),
         ("A", "Controller: toggle mod / press button"),
         ("X  /  Y", "Controller: Search / Trade site"),
     ]

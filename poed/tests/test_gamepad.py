@@ -10,16 +10,16 @@ def ev(type_, code, value):
 
 
 def test_events_reports_button_downs_and_dpad():
-    buf = (ev(0x03, 0, 120) + ev(0x01, 305, 1) + ev(0x01, 167, 1)
+    buf = (ev(0x03, 2, 120) + ev(0x01, 305, 1) + ev(0x01, 167, 1)
            + ev(0x03, gamepad.ABS_HAT0Y, -1) + ev(0, 0, 0))
     assert gamepad.events(buf) == [
         ("key", gamepad.BTN_EAST), ("key", gamepad.KEY_RECORD), ("hat_y", -1)]
 
 
-def test_events_ignores_releases_repeats_sticks_and_partials():
+def test_events_ignores_releases_repeats_triggers_and_partials():
     assert gamepad.events(ev(0x01, 305, 0)) == []   # release
     assert gamepad.events(ev(0x01, 167, 2)) == []   # autorepeat
-    assert gamepad.events(ev(0x03, 0, 1)) == []     # left stick X
+    assert gamepad.events(ev(0x03, 2, 1)) == []     # trigger (ABS_Z)
     assert gamepad.events(b"\x00" * 7) == []        # partial read
     # D-pad release (hat back to 0) is reported, so held-repeat can stop.
     assert gamepad.events(ev(0x03, gamepad.ABS_HAT0X, 0)) == [("hat_x", 0)]
@@ -45,3 +45,16 @@ def test_mask_struct_layout():
 def test_grab_ioctl_number():
     # _IOW('E', 0x90, int)
     assert gamepad._EVIOCGRAB == (1 << 30) | (4 << 16) | (ord("E") << 8) | 0x90
+
+
+def test_stick_events_and_direction():
+    import struct
+    from poed import gamepad
+    buf = struct.pack("llHHi", 0, 0, gamepad.EV_ABS, gamepad.ABS_Y, -30000)
+    assert gamepad.events(buf) == [("stick_y", -30000)]
+    lo, hi = -32768, 32767
+    assert gamepad.stick_dir(-30000, lo, hi, 0) == -1      # pushed up
+    assert gamepad.stick_dir(-12000, lo, hi, 0) == 0       # under engage
+    assert gamepad.stick_dir(-12000, lo, hi, -1) == -1     # held: hysteresis
+    assert gamepad.stick_dir(-3000, lo, hi, -1) == 0       # released
+    assert gamepad.stick_dir(25000, lo, hi, -1) == 1       # flicked down

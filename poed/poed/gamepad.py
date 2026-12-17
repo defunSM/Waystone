@@ -8,7 +8,9 @@ why price check sits on Share (PoE2 doesn't use it).
 
 Stick and trigger movement (EV_ABS) is masked off in the kernel with
 EVIOCSMASK, except the D-pad hat axes (this pad reports the D-pad as
-ABS_HAT0X/Y). Otherwise every stick wiggle would wake Python ~1000x/s. Key and
+ABS_HAT0X/Y). Otherwise every stick wiggle would wake Python ~1000x/s.
+The left stick is let through only while the panel holds the grab, and is
+turned into the same -1/0/1 events as the D-pad. Key and
 SYN events stay unmasked: evdev only wakes readers on SYN_REPORT, and it
 drops reports that are empty after masking.
 
@@ -38,9 +40,12 @@ BTN_EAST = 305    # B on Xbox layouts, Circle on PlayStation
 BTN_X = 307       # X (xpad)
 BTN_Y = 308       # Y (xpad)
 KEY_RECORD = 167  # Xbox Series Share button (xpad)
+ABS_X, ABS_Y = 0, 1             # left stick
 ABS_HAT0X, ABS_HAT0Y = 16, 17  # D-pad: -1/0/1
 _EVIOCSMASK = 0x40104593  # _IOW('E', 0x93, struct input_mask)
 _EVIOCGRAB = 0x40044590   # _IOW('E', 0x90, int)
+_EVIOCGABS = 0x80184540   # _IOR('E', 0x40 + axis, struct input_absinfo)
+_ON, _OFF = 0.5, 0.3      # stick deflection to engage / release (hysteresis)
 _RESCAN_S = 3
 
 
@@ -53,7 +58,30 @@ def events(buf: bytes) -> list[tuple[str, int]]:
             out.append(("key", code))
         elif type_ == EV_ABS and code in (ABS_HAT0X, ABS_HAT0Y):
             out.append(("hat_x" if code == ABS_HAT0X else "hat_y", value))
+        elif type_ == EV_ABS and code in (ABS_X, ABS_Y):
+            out.append(("stick_x" if code == ABS_X else "stick_y", value))
     return out
+
+
+def stick_dir(value: int, lo: int, hi: int, prev: int) -> int:
+    """Raw stick axis -> -1/0/1 like a hat, with hysteresis so a stick held
+    near the threshold doesn't chatter."""
+    half = (hi - lo) / 2 or 1
+    x = (value - (lo + hi) / 2) / half
+    if prev and x * prev > _OFF:
+        return prev
+    return (x > _ON) - (x < -_ON)
+
+
+def _abs_range(fd: int, axis: int) -> tuple[int, int]:
+    try:
+        buf = fcntl.ioctl(fd, _EVIOCGABS + axis, bytes(24))
+        _val, lo, hi = struct.unpack_from("iii", buf)
+        if hi > lo:
+            return lo, hi
+    except OSError:
+        pass
+    return -32768, 32767  # xpad
 
 
 def device_paths(by_id: str = "/dev/input/by-id") -> list[str]:
@@ -78,13 +106,26 @@ class Pad:
         self._watches: dict[str, tuple[int, int]] = {}  # path -> (fd, source id)
         self._timer = 0
         self._grabbed = False
+        self._stick: dict[tuple[str, str], int] = {}   # (path, axis) -> last dir
+        self._ranges: dict[tuple[str, int], tuple[int, int]] = {}
 
     def grab(self, on: bool) -> None:
         """Exclusive access (EVIOCGRAB) to every open controller, or release.
         Controllers found by a later rescan get the current state."""
         self._grabbed = on
+        self._stick = {}
         for path, (fd, _src) in self._watches.items():
             self._set_grab(fd, path)
+            self._set_mask(fd)
+
+    def _set_mask(self, fd: int) -> None:
+        sticks = (ABS_X, ABS_Y) if self._grabbed else ()
+        for t, allow in ((EV_ABS, (ABS_HAT0X, ABS_HAT0Y) + sticks), (EV_MSC, ())):
+            arg, _keep = _mask_arg(t, allow)
+            try:
+                fcntl.ioctl(fd, _EVIOCSMASK, arg)
+            except OSError:
+                pass  # old kernel: works, just more wakeups
 
     def _set_grab(self, fd: int, path: str) -> None:
         try:
@@ -107,12 +148,9 @@ class Pad:
             except OSError as e:
                 _LOG.debug("skip %s: %s", path, e)
                 continue
-            for t, allow in ((EV_ABS, (ABS_HAT0X, ABS_HAT0Y)), (EV_MSC, ())):
-                arg, _keep = _mask_arg(t, allow)
-                try:
-                    fcntl.ioctl(fd, _EVIOCSMASK, arg)
-                except OSError:
-                    pass  # old kernel: works, just more wakeups
+            self._set_mask(fd)
+            for axis in (ABS_X, ABS_Y):
+                self._ranges[(path, axis)] = _abs_range(fd, axis)
             if self._grabbed:
                 self._set_grab(fd, path)
             src = GLibUnix.fd_add_full(
@@ -138,6 +176,18 @@ class Pad:
             os.close(fd)
             return GLib.SOURCE_REMOVE
         for kind, value in events(buf):
+            if kind.startswith("stick_"):
+                if not self._grabbed:
+                    continue  # mask change not applied yet
+                hat = "hat_x" if kind == "stick_x" else "hat_y"
+                lo, hi = self._ranges.get((path, ABS_X if hat == "hat_x" else ABS_Y),
+                                          (-32768, 32767))
+                prev = self._stick.get((path, hat), 0)
+                d = stick_dir(value, lo, hi, prev)
+                if d == prev:
+                    continue
+                self._stick[(path, hat)] = d
+                kind, value = hat, d
             self._on_event(kind, value)
         return GLib.SOURCE_CONTINUE
 
