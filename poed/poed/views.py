@@ -477,8 +477,9 @@ def keybind_rows(cfg: dict) -> list[tuple[str, str]]:
         ("Drag ◢ corner", "Resize panel"),
         ("Drag middle divider", "Widen / narrow item column"),
         ("D-pad / stick ↑ ↓", "Controller: select mod / button / listing"),
-        ("D-pad / stick ← →", "Controller: lower / raise minimum"),
-        ("A", "Controller: toggle mod / press button"),
+        ("D-pad / stick ← →", "Controller: switch mods / listings pane"),
+        ("LB / RB", "Controller: lower / raise minimum"),
+        ("A", "Controller: toggle mod / press button / open listing"),
         ("X  /  Y", "Controller: Search / Trade site"),
     ]
 

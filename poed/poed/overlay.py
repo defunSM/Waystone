@@ -297,6 +297,7 @@ class OverlayPanel:
         # display order. Highlight only shows once the D-pad is used.
         self._nav: list[dict] = []
         self._nav_i = 0
+        self._side_pos: dict[str, int] = {}  # last nav index per pane
         self._pad_active = False
         self._hat_timer = 0
         self._search_cb = None
@@ -504,15 +505,36 @@ class OverlayPanel:
                 n["activate"]()
                 return
 
+    def pad_side(self, direction: int) -> None:
+        """Left/right: jump between the mods pane and the listings, back to
+        the row last selected on that side."""
+        cur = self._pad_current()
+        if cur is None:
+            return
+        side = cur.get("side", "left")
+        want = "right" if direction > 0 else "left"
+        if side == want:
+            self._nav_highlight()
+            return
+        self._side_pos[side] = self._nav_i
+        targets = [i for i, n in enumerate(self._nav) if n.get("side", "left") == want]
+        if targets:
+            last = self._side_pos.get(want)
+            self._nav_i = last if last in targets else targets[0]
+        self._nav_highlight()
+
     def pad_hat(self, axis: str, value: int) -> None:
-        """D-pad: up/down moves, left/right adjusts the minimum; holding
-        repeats (350ms delay, then every 90ms) until the hat returns to 0."""
+        """D-pad: up/down moves (holding repeats: 350ms delay, then every
+        90ms, until the hat returns to 0); left/right switches panes."""
         if self._hat_timer:
             GLib.source_remove(self._hat_timer)
             self._hat_timer = 0
         if value == 0:
             return
-        act = (lambda: self.pad_move(value)) if axis == "hat_y" else (lambda: self.pad_adjust(value))
+        if axis == "hat_x":
+            self.pad_side(value)
+            return
+        act = lambda: self.pad_move(value)
         act()
 
         def _repeat():
@@ -735,6 +757,7 @@ class OverlayPanel:
         self._active_pop = None
         self._loading_label = None
         self._nav = []
+        self._side_pos = {}
         self._search_cb = None
         for container in (self._list, self._card_slot, self._header):
             while (child := container.get_first_child()) is not None:
@@ -800,16 +823,23 @@ class OverlayPanel:
             motion.connect("enter", _on_enter)
             motion.connect("leave", _on_leave)
             row.add_controller(motion)
-        # Controller: listings come after Trade site; selecting one shows
-        # its item card, A toggles the card.
+        # Controller: listings are the right-hand pane; selecting one shows
+        # its item card. A or a click opens the trade search it came from:
+        # trade2 has no page for a single listing.
         pop_ref = self._popovers[-1] if r.get("display_item") else None
 
-        def _toggle_card():
-            if pop_ref is not None:
-                (pop_ref.popdown if pop_ref.get_visible() else pop_ref.popup)()
+        def _open_trade(*_):
+            res = getattr(self, "_result", None)
+            if res is not None:
+                self._open_uri(views.trade_url(res, self._cfg["league"]))
 
-        self._nav.append({"widget": row, "activate": _toggle_card,
-                          "pop": pop_ref, "scroll": True})
+        click = Gtk.GestureClick()
+        click.connect("released", _open_trade)
+        row.add_controller(click)
+        row.set_cursor_from_name("pointer")
+        row.set_tooltip_text("Open on the trade site")
+        self._nav.append({"widget": row, "activate": _open_trade,
+                          "pop": pop_ref, "scroll": True, "side": "right"})
         return row
 
     # -- public API (GLib main thread only) --------------------------------
@@ -1123,6 +1153,7 @@ class OverlayPanel:
         # _clear stops/hides the busy spinner before we rebuild.
         self._clear()
         self._cols(True, True)
+        self._result = result  # listing rows open its trade search
         self._card_slot.append(self._interactive_card(result))
         self._header.append(self._summary(result))
         for r in views.price_rows(result):

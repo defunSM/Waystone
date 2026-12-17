@@ -264,6 +264,10 @@ class App:
             panel.pad_search()
         elif value == gamepad.BTN_Y:
             panel.pad_trade()
+        elif value == gamepad.BTN_TL:
+            panel.pad_adjust(-1)
+        elif value == gamepad.BTN_TR:
+            panel.pad_adjust(1)
 
     def on_activated(self, shortcut_id):
         _LOG.info("trigger: %s", shortcut_id)

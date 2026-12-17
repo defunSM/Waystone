@@ -50,6 +50,7 @@ def test_pad_routing_and_grab(monkeypatch):
         pad_search=lambda: calls.append("search"),
         pad_trade=lambda: calls.append("trade"),
         pad_hat=lambda axis, v: calls.append((axis, v)),
+        pad_adjust=lambda d: calls.append(("adjust", d)),
     )
     binds = SimpleNamespace(set_panel_visible=lambda v: None)
     app = main_mod.App(None, {"game_window_class": "g", "league": "L"},
@@ -69,9 +70,10 @@ def test_pad_routing_and_grab(monkeypatch):
     visible["on"] = True
     app.on_visibility(True)
     for ev in [("key", g.BTN_SOUTH), ("key", g.BTN_X), ("key", g.BTN_Y),
-               ("hat_x", -1), ("key", g.BTN_EAST)]:
+               ("hat_x", -1), ("key", g.BTN_TL), ("key", g.BTN_TR), ("key", g.BTN_EAST)]:
         app.on_pad(*ev)
-    assert calls == ["activate", "search", "trade", ("hat_x", -1), "panel-close"]
+    assert calls == ["activate", "search", "trade", ("hat_x", -1),
+                     ("adjust", -1), ("adjust", 1), "panel-close"]
     app.on_visibility(False)
     assert grabs == [True, False]
 
