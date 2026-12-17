@@ -74,3 +74,24 @@ def test_pad_routing_and_grab(monkeypatch):
     assert calls == ["activate", "search", "trade", ("hat_x", -1), "panel-close"]
     app.on_visibility(False)
     assert grabs == [True, False]
+
+
+def test_open_panel_hides_before_copy(monkeypatch):
+    """The panel over the item steals the hover: hide it, then copy."""
+    monkeypatch.setenv("LD_PRELOAD", "libgtk4-layer-shell.so")
+    from poed import __main__ as main_mod
+    events = []
+    panel = SimpleNamespace(is_visible=lambda: True, hide=lambda: events.append("hide"))
+    monkeypatch.setattr(main_mod.capture, "is_game_focused", lambda gc: True)
+    timers = []
+    monkeypatch.setattr(main_mod.GLib, "timeout_add", lambda ms, fn: timers.append((ms, fn)))
+    monkeypatch.setattr(main_mod.threading, "Thread",
+                        lambda target, **kw: SimpleNamespace(start=lambda: events.append("copy")))
+    app = main_mod.App(None, {"game_window_class": "g", "league": "L"}, None,
+                       None, SimpleNamespace(), None)
+    app.panel = panel
+    app.on_activated("price-check")
+    assert events == ["hide"]            # copy waits for the game to re-hover
+    (ms, fn), = timers
+    assert ms > 0 and fn() is False      # one-shot
+    assert events == ["hide", "copy"]

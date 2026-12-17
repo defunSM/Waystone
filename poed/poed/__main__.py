@@ -41,6 +41,8 @@ from poed.overlay import OverlayPanel
 from poed.positions import PositionStore
 
 
+_REHOVER_MS = 150  # pointer back to the game after the panel hides
+
 class App:
     def __init__(self, application, cfg, brain, positions, binds, login_state):
         self.application = application
@@ -303,7 +305,16 @@ class App:
             # No panel until the item is copied: with niri's focus-follows-mouse
             # the panel takes keyboard focus as soon as it maps under the
             # cursor, and the Ctrl+Alt+C would then miss the game.
-            threading.Thread(target=self.run_price, daemon=True).start()
+            start = lambda: threading.Thread(target=self.run_price, daemon=True).start()
+            if panel.is_visible():
+                # An open panel (e.g. the last result) can sit over the item:
+                # while the pointer is on it the game hovers nothing and
+                # copies nothing. Hide it, give the game a moment to get the
+                # pointer back and re-hover, then copy.
+                panel.hide()
+                GLib.timeout_add(_REHOVER_MS, lambda: (start(), False)[1])
+            else:
+                start()
 
     def run_unique_scan(self, t0):
         gen = self.gen
