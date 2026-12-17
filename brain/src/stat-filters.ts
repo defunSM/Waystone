@@ -10,14 +10,23 @@ import {
   filterItemProp,
   filterBasePercentile,
   WEAPON_STATS,
+  ARMOUR_STATS,
 } from "@/web/price-check/filters/pseudo/item-property";
-import { WEAPON } from "@/parser/meta";
+import { ARMOUR, WEAPON } from "@/parser/meta";
 
-/** A weapon's local damage / attack speed / crit mod: the DPS, APS and crit
- *  property filters already count it, so its own filter starts off. */
-export function isLocalWeaponStat(item: ParsedItem, statRef: string): boolean {
-  return WEAPON.has(item.category!) && WEAPON_STATS.has(statRef);
+/** A weapon's local damage / attack speed / crit mod, or an armour piece's
+ *  local armour / evasion / energy shield mod: the DPS / APS / defence
+ *  property filters already count it. */
+export function isLocalItemStat(item: ParsedItem, statRef: string): boolean {
+  return (
+    (WEAPON.has(item.category!) && WEAPON_STATS.has(statRef)) ||
+    (ARMOUR.has(item.category!) && ARMOUR_STATS.has(statRef))
+  );
 }
+
+/** Filters we un-hid that should start unticked: local mods (counted by the
+ *  item's properties) and fixed-roll unique mods (every copy has them). */
+export const startsOff = new WeakSet<StatFilter>();
 
 // Mirrors vendor initUiModFilters (create-stat-filters.ts:211) MINUS the
 // filterPseudo(ctx) call. The pseudo pass irreversibly absorbs the source
@@ -56,16 +65,17 @@ export function initExplicitModFilters(
   };
 
   if (item.info.refName !== "Split Personality") {
-    // DEVIATION FROM VENDOR: weaponProps (inside filterItemProp) folds local
-    // weapon mods into the DPS/APS/crit property filters and then deletes
-    // their own stat filters. Keep them: the trade site has local filters,
-    // and users want to search on a specific affix. They start disabled
-    // (isLocalWeaponStat) so the default query isn't double-constrained.
+    // DEVIATION FROM VENDOR: weaponProps/armourProps (inside filterItemProp)
+    // fold local weapon and defence mods into the DPS/APS/defence property
+    // filters and then delete their own stat filters. Keep them: the trade
+    // site has local filters, and users want to search on a specific affix.
+    // They start disabled (startsOff) so the default query isn't
+    // double-constrained.
     const beforeProps = ctx.statsByType;
     filterItemProp(ctx);
     ctx.statsByType.push(
       ...beforeProps.filter(
-        (m) => !ctx.statsByType.includes(m) && isLocalWeaponStat(item, m.stat.ref),
+        (m) => !ctx.statsByType.includes(m) && isLocalItemStat(item, m.stat.ref),
       ),
     );
     // DEVIATION FROM VENDOR: filterPseudo(ctx) is intentionally omitted here.
@@ -138,6 +148,17 @@ export function initExplicitModFilters(
     // default like an explicit.
     if (filter.hidden === "filters.hide_not_max_level") {
       filter.hidden = undefined;
+    }
+    // Fixed-roll mods (vendor hides them: on a unique every copy rolls the
+    // same, so they don't narrow a search). Show them as toggles; they start
+    // off, since requiring them changes nothing for a normal copy.
+    if (filter.hidden === "filters.hide_const_roll") {
+      filter.hidden = undefined;
+      filter.disabled = true;
+      startsOff.add(filter);
+    }
+    if (isLocalItemStat(item, filter.statRef) && filter.tag !== "property") {
+      startsOff.add(filter);
     }
   }
 

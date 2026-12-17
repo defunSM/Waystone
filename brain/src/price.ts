@@ -235,7 +235,7 @@ async function buildQueryAndStatsFromItem(
   // project wants those displayed and queried as explicit mods, so we rebuild
   // the stats via initExplicitModFilters (a filterPseudo-free mirror of EE2's
   // initUiModFilters) using the same opts createPresets received.
-  const { initExplicitModFilters, isLocalWeaponStat } = await import("./stat-filters");
+  const { initExplicitModFilters, startsOff } = await import("./stat-filters");
   const statFilters: typeof preset.stats = initExplicitModFilters(item, {
     searchStatRange: opts.searchStatRange,
     defaultAllSelected: opts.defaultAllSelected,
@@ -253,8 +253,9 @@ async function buildQueryAndStatsFromItem(
   // Mutate disabled BEFORE createTradeRequest so the query actually includes them.
   for (const stat of statFilters) {
     if (stat.tag === "rune" || stat.tag === "added-rune" || stat.hidden) continue;
-    if (isLocalWeaponStat(item, stat.statRef)) {
-      // Counted by the DPS/APS/crit property filters; toggleable, starts off.
+    if (startsOff.has(stat)) {
+      // Local mods (counted by the item's properties) and fixed unique rolls:
+      // toggleable, start off.
       stat.disabled = true;
       continue;
     }

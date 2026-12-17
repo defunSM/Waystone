@@ -9124,6 +9124,918 @@ Corrupted
 }
 `;
 
+exports[`parseClipboard golden fixtures > parses unique-gloves-doedre.txt 1`] = `
+{
+  "armourAR": undefined,
+  "armourBLOCK": undefined,
+  "armourES": undefined,
+  "armourEV": undefined,
+  "armourRW": undefined,
+  "baseType": "Stitched Gloves",
+  "category": "Gloves",
+  "influences": [],
+  "info": {
+    "h": 2,
+    "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9HbG92ZXMvVW5pcXVlcy9FbnJhcHRIYW5kcyIsInciOjIsImgiOjIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/e11537f12a/EnraptHands.png",
+    "name": "Doedre's Tenure",
+    "namespace": "UNIQUE",
+    "refName": "Doedre's Tenure",
+    "tags": [
+      "int_armour",
+      "maraketh_basetype",
+    ],
+    "unique": {
+      "base": "Stitched Gloves",
+    },
+    "w": 2,
+  },
+  "infoVariants": [
+    {
+      "h": 2,
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9HbG92ZXMvVW5pcXVlcy9FbnJhcHRIYW5kcyIsInciOjIsImgiOjIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/e11537f12a/EnraptHands.png",
+      "name": "Doedre's Tenure",
+      "namespace": "UNIQUE",
+      "refName": "Doedre's Tenure",
+      "tags": [
+        "int_armour",
+        "maraketh_basetype",
+      ],
+      "unique": {
+        "base": "Stitched Gloves",
+      },
+      "w": 2,
+    },
+  ],
+  "isCorrupted": {},
+  "isUnidentified": false,
+  "itemLevel": 61,
+  "name": "Doedre's Tenure",
+  "newMods": [
+    {
+      "info": {
+        "generation": undefined,
+        "name": undefined,
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [
+          "Defences",
+          "Energy Shield",
+        ],
+        "tier": undefined,
+        "type": "explicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": false,
+            "legacy": undefined,
+            "max": 30,
+            "min": 20,
+            "option": undefined,
+            "unscalable": false,
+            "value": 26,
+          },
+          "stat": {
+            "better": 1,
+            "id": "local_energy_shield",
+            "matchers": [
+              {
+                "string": "# to maximum Energy Shield",
+              },
+            ],
+            "ref": "# to maximum Energy Shield",
+            "trade": {
+              "ids": {
+                "desecrated": [
+                  "desecrated.stat_4052037485",
+                ],
+                "explicit": [
+                  "explicit.stat_4052037485",
+                ],
+                "fractured": [
+                  "fractured.stat_4052037485",
+                ],
+                "rune": [
+                  "rune.stat_4052037485",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "string": "# to maximum Energy Shield",
+          },
+        },
+      ],
+    },
+    {
+      "info": {
+        "generation": undefined,
+        "name": undefined,
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [
+          "Attribute",
+        ],
+        "tier": undefined,
+        "type": "explicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": false,
+            "legacy": undefined,
+            "max": 15,
+            "min": 10,
+            "option": undefined,
+            "unscalable": false,
+            "value": 11,
+          },
+          "stat": {
+            "better": 1,
+            "id": "additional_intelligence",
+            "matchers": [
+              {
+                "string": "# to Intelligence",
+              },
+            ],
+            "ref": "# to Intelligence",
+            "trade": {
+              "ids": {
+                "crafted": [
+                  "crafted.stat_328541901",
+                ],
+                "desecrated": [
+                  "desecrated.stat_328541901",
+                ],
+                "enchant": [
+                  "enchant.stat_328541901",
+                ],
+                "explicit": [
+                  "explicit.stat_328541901",
+                ],
+                "fractured": [
+                  "fractured.stat_328541901",
+                ],
+                "implicit": [
+                  "implicit.stat_328541901",
+                ],
+                "rune": [
+                  "rune.stat_328541901",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "string": "# to Intelligence",
+          },
+        },
+      ],
+    },
+    {
+      "info": {
+        "generation": undefined,
+        "name": undefined,
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [
+          "Caster",
+          "Damage",
+        ],
+        "tier": undefined,
+        "type": "explicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": false,
+            "legacy": undefined,
+            "max": 100,
+            "min": 100,
+            "option": undefined,
+            "unscalable": false,
+            "value": 100,
+          },
+          "stat": {
+            "better": 1,
+            "id": "spell_damage_+%",
+            "matchers": [
+              {
+                "string": "#% increased Spell Damage",
+              },
+              {
+                "negate": true,
+                "string": "#% reduced Spell Damage",
+              },
+            ],
+            "ref": "#% increased Spell Damage",
+            "trade": {
+              "ids": {
+                "crafted": [
+                  "crafted.stat_2974417149",
+                ],
+                "desecrated": [
+                  "desecrated.stat_2974417149",
+                ],
+                "enchant": [
+                  "enchant.stat_2974417149",
+                ],
+                "explicit": [
+                  "explicit.stat_2974417149",
+                ],
+                "fractured": [
+                  "fractured.stat_2974417149",
+                ],
+                "rune": [
+                  "rune.stat_2974417149",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "string": "#% increased Spell Damage",
+          },
+        },
+      ],
+    },
+    {
+      "info": {
+        "generation": undefined,
+        "name": undefined,
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [
+          "Caster",
+          "Speed",
+        ],
+        "tier": undefined,
+        "type": "explicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": true,
+            "legacy": undefined,
+            "max": 0.1,
+            "min": 0.1,
+            "option": undefined,
+            "unscalable": false,
+            "value": 0.1,
+          },
+          "stat": {
+            "better": 1,
+            "id": "total_cast_time_+_ms",
+            "matchers": [
+              {
+                "string": "Spells have # seconds to Total Cast Time",
+              },
+              {
+                "string": "Spells have # second to Total Cast Time",
+                "value": 1000,
+              },
+            ],
+            "ref": "Spells have # second to Total Cast Time",
+            "trade": {
+              "ids": {
+                "explicit": [
+                  "explicit.stat_2624631072",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "string": "Spells have # seconds to Total Cast Time",
+          },
+        },
+      ],
+    },
+  ],
+  "rarity": "Unique",
+  "rawText": "Item Class: Gloves
+Rarity: Unique
+Doedre's Tenure
+Stitched Gloves
+--------
+Energy Shield: 44 (augmented)
+--------
+Requires: Level 33, 25 Int
+--------
+Item Level: 61
+--------
+{ Unique Modifier — Defences, Energy Shield }
++26(20-30) to maximum Energy Shield
+{ Unique Modifier — Attribute }
++11(10-15) to Intelligence
+{ Unique Modifier — Caster, Damage }
+100% increased Spell Damage
+{ Unique Modifier — Caster, Speed }
+Spells have +0.1 seconds to Total Cast Time
+--------
+Doedre's pain was a puppet on a string.
+--------
+Corrupted
+",
+  "requires": {
+    "dex": 0,
+    "int": 25,
+    "level": 33,
+    "str": 0,
+  },
+  "statsByType": [
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": 30,
+            "min": 20,
+            "option": undefined,
+            "value": 26,
+          },
+          "modifier": {
+            "info": {
+              "generation": undefined,
+              "name": undefined,
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [
+                "Defences",
+                "Energy Shield",
+              ],
+              "tier": undefined,
+              "type": "explicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": false,
+                  "legacy": undefined,
+                  "max": 30,
+                  "min": 20,
+                  "option": undefined,
+                  "unscalable": false,
+                  "value": 26,
+                },
+                "stat": {
+                  "better": 1,
+                  "id": "local_energy_shield",
+                  "matchers": [
+                    {
+                      "string": "# to maximum Energy Shield",
+                    },
+                  ],
+                  "ref": "# to maximum Energy Shield",
+                  "trade": {
+                    "ids": {
+                      "desecrated": [
+                        "desecrated.stat_4052037485",
+                      ],
+                      "explicit": [
+                        "explicit.stat_4052037485",
+                      ],
+                      "fractured": [
+                        "fractured.stat_4052037485",
+                      ],
+                      "rune": [
+                        "rune.stat_4052037485",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "string": "# to maximum Energy Shield",
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": false,
+              "legacy": undefined,
+              "max": 30,
+              "min": 20,
+              "option": undefined,
+              "unscalable": false,
+              "value": 26,
+            },
+            "stat": {
+              "better": 1,
+              "id": "local_energy_shield",
+              "matchers": [
+                {
+                  "string": "# to maximum Energy Shield",
+                },
+              ],
+              "ref": "# to maximum Energy Shield",
+              "trade": {
+                "ids": {
+                  "desecrated": [
+                    "desecrated.stat_4052037485",
+                  ],
+                  "explicit": [
+                    "explicit.stat_4052037485",
+                  ],
+                  "fractured": [
+                    "fractured.stat_4052037485",
+                  ],
+                  "rune": [
+                    "rune.stat_4052037485",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "string": "# to maximum Energy Shield",
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": 1,
+        "id": "local_energy_shield",
+        "matchers": [
+          {
+            "string": "# to maximum Energy Shield",
+          },
+        ],
+        "ref": "# to maximum Energy Shield",
+        "trade": {
+          "ids": {
+            "desecrated": [
+              "desecrated.stat_4052037485",
+            ],
+            "explicit": [
+              "explicit.stat_4052037485",
+            ],
+            "fractured": [
+              "fractured.stat_4052037485",
+            ],
+            "rune": [
+              "rune.stat_4052037485",
+            ],
+          },
+        },
+      },
+      "type": "explicit",
+    },
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": 15,
+            "min": 10,
+            "option": undefined,
+            "value": 11,
+          },
+          "modifier": {
+            "info": {
+              "generation": undefined,
+              "name": undefined,
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [
+                "Attribute",
+              ],
+              "tier": undefined,
+              "type": "explicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": false,
+                  "legacy": undefined,
+                  "max": 15,
+                  "min": 10,
+                  "option": undefined,
+                  "unscalable": false,
+                  "value": 11,
+                },
+                "stat": {
+                  "better": 1,
+                  "id": "additional_intelligence",
+                  "matchers": [
+                    {
+                      "string": "# to Intelligence",
+                    },
+                  ],
+                  "ref": "# to Intelligence",
+                  "trade": {
+                    "ids": {
+                      "crafted": [
+                        "crafted.stat_328541901",
+                      ],
+                      "desecrated": [
+                        "desecrated.stat_328541901",
+                      ],
+                      "enchant": [
+                        "enchant.stat_328541901",
+                      ],
+                      "explicit": [
+                        "explicit.stat_328541901",
+                      ],
+                      "fractured": [
+                        "fractured.stat_328541901",
+                      ],
+                      "implicit": [
+                        "implicit.stat_328541901",
+                      ],
+                      "rune": [
+                        "rune.stat_328541901",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "string": "# to Intelligence",
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": false,
+              "legacy": undefined,
+              "max": 15,
+              "min": 10,
+              "option": undefined,
+              "unscalable": false,
+              "value": 11,
+            },
+            "stat": {
+              "better": 1,
+              "id": "additional_intelligence",
+              "matchers": [
+                {
+                  "string": "# to Intelligence",
+                },
+              ],
+              "ref": "# to Intelligence",
+              "trade": {
+                "ids": {
+                  "crafted": [
+                    "crafted.stat_328541901",
+                  ],
+                  "desecrated": [
+                    "desecrated.stat_328541901",
+                  ],
+                  "enchant": [
+                    "enchant.stat_328541901",
+                  ],
+                  "explicit": [
+                    "explicit.stat_328541901",
+                  ],
+                  "fractured": [
+                    "fractured.stat_328541901",
+                  ],
+                  "implicit": [
+                    "implicit.stat_328541901",
+                  ],
+                  "rune": [
+                    "rune.stat_328541901",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "string": "# to Intelligence",
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": 1,
+        "id": "additional_intelligence",
+        "matchers": [
+          {
+            "string": "# to Intelligence",
+          },
+        ],
+        "ref": "# to Intelligence",
+        "trade": {
+          "ids": {
+            "crafted": [
+              "crafted.stat_328541901",
+            ],
+            "desecrated": [
+              "desecrated.stat_328541901",
+            ],
+            "enchant": [
+              "enchant.stat_328541901",
+            ],
+            "explicit": [
+              "explicit.stat_328541901",
+            ],
+            "fractured": [
+              "fractured.stat_328541901",
+            ],
+            "implicit": [
+              "implicit.stat_328541901",
+            ],
+            "rune": [
+              "rune.stat_328541901",
+            ],
+          },
+        },
+      },
+      "type": "explicit",
+    },
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": 100,
+            "min": 100,
+            "option": undefined,
+            "value": 100,
+          },
+          "modifier": {
+            "info": {
+              "generation": undefined,
+              "name": undefined,
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [
+                "Caster",
+                "Damage",
+              ],
+              "tier": undefined,
+              "type": "explicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": false,
+                  "legacy": undefined,
+                  "max": 100,
+                  "min": 100,
+                  "option": undefined,
+                  "unscalable": false,
+                  "value": 100,
+                },
+                "stat": {
+                  "better": 1,
+                  "id": "spell_damage_+%",
+                  "matchers": [
+                    {
+                      "string": "#% increased Spell Damage",
+                    },
+                    {
+                      "negate": true,
+                      "string": "#% reduced Spell Damage",
+                    },
+                  ],
+                  "ref": "#% increased Spell Damage",
+                  "trade": {
+                    "ids": {
+                      "crafted": [
+                        "crafted.stat_2974417149",
+                      ],
+                      "desecrated": [
+                        "desecrated.stat_2974417149",
+                      ],
+                      "enchant": [
+                        "enchant.stat_2974417149",
+                      ],
+                      "explicit": [
+                        "explicit.stat_2974417149",
+                      ],
+                      "fractured": [
+                        "fractured.stat_2974417149",
+                      ],
+                      "rune": [
+                        "rune.stat_2974417149",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "string": "#% increased Spell Damage",
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": false,
+              "legacy": undefined,
+              "max": 100,
+              "min": 100,
+              "option": undefined,
+              "unscalable": false,
+              "value": 100,
+            },
+            "stat": {
+              "better": 1,
+              "id": "spell_damage_+%",
+              "matchers": [
+                {
+                  "string": "#% increased Spell Damage",
+                },
+                {
+                  "negate": true,
+                  "string": "#% reduced Spell Damage",
+                },
+              ],
+              "ref": "#% increased Spell Damage",
+              "trade": {
+                "ids": {
+                  "crafted": [
+                    "crafted.stat_2974417149",
+                  ],
+                  "desecrated": [
+                    "desecrated.stat_2974417149",
+                  ],
+                  "enchant": [
+                    "enchant.stat_2974417149",
+                  ],
+                  "explicit": [
+                    "explicit.stat_2974417149",
+                  ],
+                  "fractured": [
+                    "fractured.stat_2974417149",
+                  ],
+                  "rune": [
+                    "rune.stat_2974417149",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "string": "#% increased Spell Damage",
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": 1,
+        "id": "spell_damage_+%",
+        "matchers": [
+          {
+            "string": "#% increased Spell Damage",
+          },
+          {
+            "negate": true,
+            "string": "#% reduced Spell Damage",
+          },
+        ],
+        "ref": "#% increased Spell Damage",
+        "trade": {
+          "ids": {
+            "crafted": [
+              "crafted.stat_2974417149",
+            ],
+            "desecrated": [
+              "desecrated.stat_2974417149",
+            ],
+            "enchant": [
+              "enchant.stat_2974417149",
+            ],
+            "explicit": [
+              "explicit.stat_2974417149",
+            ],
+            "fractured": [
+              "fractured.stat_2974417149",
+            ],
+            "rune": [
+              "rune.stat_2974417149",
+            ],
+          },
+        },
+      },
+      "type": "explicit",
+    },
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": 0.1,
+            "min": 0.1,
+            "option": undefined,
+            "value": 0.1,
+          },
+          "modifier": {
+            "info": {
+              "generation": undefined,
+              "name": undefined,
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [
+                "Caster",
+                "Speed",
+              ],
+              "tier": undefined,
+              "type": "explicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": true,
+                  "legacy": undefined,
+                  "max": 0.1,
+                  "min": 0.1,
+                  "option": undefined,
+                  "unscalable": false,
+                  "value": 0.1,
+                },
+                "stat": {
+                  "better": 1,
+                  "id": "total_cast_time_+_ms",
+                  "matchers": [
+                    {
+                      "string": "Spells have # seconds to Total Cast Time",
+                    },
+                    {
+                      "string": "Spells have # second to Total Cast Time",
+                      "value": 1000,
+                    },
+                  ],
+                  "ref": "Spells have # second to Total Cast Time",
+                  "trade": {
+                    "ids": {
+                      "explicit": [
+                        "explicit.stat_2624631072",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "string": "Spells have # seconds to Total Cast Time",
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": true,
+              "legacy": undefined,
+              "max": 0.1,
+              "min": 0.1,
+              "option": undefined,
+              "unscalable": false,
+              "value": 0.1,
+            },
+            "stat": {
+              "better": 1,
+              "id": "total_cast_time_+_ms",
+              "matchers": [
+                {
+                  "string": "Spells have # seconds to Total Cast Time",
+                },
+                {
+                  "string": "Spells have # second to Total Cast Time",
+                  "value": 1000,
+                },
+              ],
+              "ref": "Spells have # second to Total Cast Time",
+              "trade": {
+                "ids": {
+                  "explicit": [
+                    "explicit.stat_2624631072",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "string": "Spells have # seconds to Total Cast Time",
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": 1,
+        "id": "total_cast_time_+_ms",
+        "matchers": [
+          {
+            "string": "Spells have # seconds to Total Cast Time",
+          },
+          {
+            "string": "Spells have # second to Total Cast Time",
+            "value": 1000,
+          },
+        ],
+        "ref": "Spells have # second to Total Cast Time",
+        "trade": {
+          "ids": {
+            "explicit": [
+              "explicit.stat_2624631072",
+            ],
+          },
+        },
+      },
+      "type": "explicit",
+    },
+  ],
+  "unknownModifiers": [],
+  "weaponAS": undefined,
+  "weaponCOLD": undefined,
+  "weaponCRIT": undefined,
+  "weaponELEMENTAL": undefined,
+  "weaponFIRE": undefined,
+  "weaponLIGHTNING": undefined,
+  "weaponPHYSICAL": undefined,
+  "weaponRELOAD": undefined,
+  "weaponSPIRIT": undefined,
+}
+`;
+
 exports[`parseClipboard golden fixtures > parses waystone.txt 1`] = `
 {
   "baseType": "Waystone (Tier 15)",

@@ -1,0 +1,23 @@
+Item Class: Gloves
+Rarity: Unique
+Doedre's Tenure
+Stitched Gloves
+--------
+Energy Shield: 44 (augmented)
+--------
+Requires: Level 33, 25 Int
+--------
+Item Level: 61
+--------
+{ Unique Modifier — Defences, Energy Shield }
++26(20-30) to maximum Energy Shield
+{ Unique Modifier — Attribute }
++11(10-15) to Intelligence
+{ Unique Modifier — Caster, Damage }
+100% increased Spell Damage
+{ Unique Modifier — Caster, Speed }
+Spells have +0.1 seconds to Total Cast Time
+--------
+Doedre's pain was a puppet on a string.
+--------
+Corrupted

@@ -207,9 +207,12 @@ it("gear query enables non-rune stats and reports them", async () => {
   const { query, stats } = await buildQueryAndStats(text, "L");
   expect(query).toBeTruthy();
   expect(stats.length).toBeGreaterThan(3);
-  // Only affix mods (non-rune, non-property) are enabled by default.
+  // Only affix mods (non-rune, non-property) are enabled by default; local
+  // defence mods are counted by the defence property and start off.
+  const isLocalDefence = (s: any) => /Armour|Evasion|Energy Shield/.test(s.text);
   const affixMods = stats.filter(
-    (s: any) => s.tag !== "rune" && s.tag !== "added-rune" && s.tag !== "property",
+    (s: any) => s.tag !== "rune" && s.tag !== "added-rune" && s.tag !== "property"
+      && !isLocalDefence(s),
   );
   expect(affixMods.every((s: any) => s.enabled)).toBe(true);
   const dex = stats.find((s: any) => s.text.includes("Dexterity"));
@@ -229,7 +232,10 @@ it("property-tagged stats (defences/ward) default to disabled; explicit affix mo
   const { stats } = await buildQueryAndStats(text, "L");
 
   const propertyStats = stats.filter((s: any) => s.tag === "property");
-  const explicitStats = stats.filter((s: any) => s.tag === "explicit");
+  // Local defence mods (counted by the defence property) start off.
+  const explicitStats = stats.filter(
+    (s: any) => s.tag === "explicit" && !/Armour|Evasion|Energy Shield/.test(s.text),
+  );
   const runeStats = stats.filter((s: any) => s.tag === "rune" || s.tag === "added-rune");
 
   // Property-tagged stats (Evasion Rating, Runic Ward) start disabled.
@@ -602,4 +608,22 @@ it("borrows a missing item icon from a same-base listing", async () => {
   expect(listingIcon({ name: "Gale Bite", baseType: "Claymore", rarity: "Unique" }, listings))
     .toBe("/claymore.png");
   expect(listingIcon({ name: "x", baseType: "Stone Greatsword", rarity: "Rare" }, listings)).toBeNull();
+});
+
+it("unique fixed rolls and local defence mods are toggleable, off by default", async () => {
+  // Vendor hides fixed rolls (hide_const_roll) and folds local ES into the
+  // Energy Shield property, so Doedre's Tenure showed 3 of 4 mods untoggleable.
+  const { buildQueryAndStats } = await import("../src/price");
+  const text = readFileSync(
+    new URL("./fixtures/unique-gloves-doedre.txt", import.meta.url),
+    "utf8",
+  );
+  const { stats } = await buildQueryAndStats(text, "L");
+  const by = Object.fromEntries(stats.map((s: any) => [s.text, s.enabled]));
+  expect(by).toMatchObject({
+    "# to maximum Energy Shield": false,
+    "# to Intelligence": true,
+    "#% increased Spell Damage": false,
+    "Spells have # seconds to Total Cast Time": false,
+  });
 });
