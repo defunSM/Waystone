@@ -102,6 +102,8 @@ button.poe-btn:hover { background: rgba(205,214,244,0.06); }
 button.poe-btn:active { background: rgba(205,214,244,0.10); }
 button.poe-btn-primary { background: #b4befe; color: #11111b; border: none; font-weight: 600; }
 button.poe-btn-primary:hover { background: #c6ceff; }
+button.poe-btn-primary.poe-btn-pending { background: #f9e2af; }
+button.poe-btn-primary.poe-btn-pending:hover { background: #fbebc8; }
 button.poe-icon-btn { background: rgba(205,214,244,0.06); color: #bac2de; border: none;
     border-radius: 99px; min-width: 26px; min-height: 26px; padding: 0; box-shadow: none; }
 button.poe-icon-btn:hover, button.poe-icon-btn:checked { background: rgba(205,214,244,0.14); }
@@ -301,6 +303,7 @@ class OverlayPanel:
         self._pad_active = False
         self._hat_timer = 0
         self._search_cb = None
+        self._search_btn: Gtk.Button | None = None
         self._loading_label: Gtk.Label | None = None
         self._win = Gtk.Window(application=app)
         LayerShell.init_for_window(self._win)
@@ -759,6 +762,7 @@ class OverlayPanel:
         self._nav = []
         self._side_pos = {}
         self._search_cb = None
+        self._search_btn = None
         for container in (self._list, self._card_slot, self._header):
             while (child := container.get_first_child()) is not None:
                 container.remove(child)
@@ -892,12 +896,14 @@ class OverlayPanel:
                 self._busy_spinner.set_visible(True)
                 self._busy_spinner.start()
         else:
-            self._schedule_requery()
+            self._schedule_requery(retry=True)  # retry even with auto search off
 
-    def _schedule_requery(self) -> None:
+    def _schedule_requery(self, retry: bool = False) -> None:
         self._cancel_requery()
-        if not self._cfg.get("auto_search", False):
-            return  # changes wait for Search (rate limits); overrides are kept
+        if not retry and not self._cfg.get("auto_search", False):
+            # Changes wait for Search (rate limits); overrides are kept.
+            self._mark_pending()
+            return
 
         def _fire():
             self._requery_id = 0
@@ -905,6 +911,16 @@ class OverlayPanel:
             return GLib.SOURCE_REMOVE
 
         self._requery_id = GLib.timeout_add(800, _fire)
+
+    def _mark_pending(self) -> None:
+        """Search shows a dot while mod changes wait for it. The card (and
+        the button) is rebuilt from the next search result, which clears it."""
+        btn = self._search_btn
+        if btn is None or btn.has_css_class("poe-btn-pending"):
+            return
+        btn.set_label("Search  ●")
+        btn.add_css_class("poe-btn-pending")
+        btn.set_tooltip_text("Mods changed since the last search")
 
     def _interactive_card(self, result: dict) -> Gtk.Widget:
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -964,6 +980,7 @@ class OverlayPanel:
         search_btn = Gtk.Button(label="Search", hexpand=True)
         search_btn.add_css_class("poe-btn")
         search_btn.add_css_class("poe-btn-primary")
+        self._search_btn = search_btn
         spinner = Gtk.Spinner()
         spinner.set_visible(False)
         self._busy_spinner = spinner
