@@ -22,7 +22,9 @@ import { Host } from "./stubs/IPC";
 // All calls go through Host.proxy: shared UA, and (importantly) NO POESESSID —
 // Host.proxy attaches the cookie only for pathofexile.com hosts, never here.
 
-const BASE = "poe2scout.com/api";
+// poe2scout moved its API off poe2scout.com/api (that path now serves the
+// web app's HTML) to its own host in 2026-12.
+const BASE = "api.poe2scout.com";
 const REALM = "poe2";
 const TTL_MS = 15 * 60 * 1000;
 const PER_PAGE = 250;
@@ -31,6 +33,7 @@ export interface ScoutPrice {
   price: number; // CurrentPrice, in exalted
   quantity: number; // CurrentQuantity
   history: number[]; // PriceLogs Price values, chronological (oldest→newest), nulls dropped
+  times?: string[]; // PriceLogs Time per history entry (ISO, one per day)
 }
 
 interface Snapshot {
@@ -109,12 +112,14 @@ async function fetchPriceMap(league: string): Promise<Map<string, ScoutPrice>> {
         // PriceLogs arrive newest-first; reverse to chronological order and
         // drop any null/non-finite Price values.
         const logs: unknown[] = Array.isArray(it?.PriceLogs) ? it.PriceLogs : [];
-        const history: number[] = logs
-          .map((l: any) => l?.Price)
-          .filter((p: unknown): p is number => typeof p === "number" && Number.isFinite(p))
+        const pts = logs
+          .map((l: any) => ({ p: l?.Price, t: String(l?.Time ?? "") }))
+          .filter((x) => typeof x.p === "number" && Number.isFinite(x.p))
           .reverse();
+        const history: number[] = pts.map((x) => x.p);
+        const times: string[] = pts.map((x) => x.t);
         // First write wins; an ApiId should be unique across categories anyway.
-        if (!map.has(apiId)) map.set(apiId, { price, quantity, history });
+        if (!map.has(apiId)) map.set(apiId, { price, quantity, history, times });
       }
       page += 1;
     } while (page <= pages);

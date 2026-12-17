@@ -122,6 +122,9 @@ scale value { color: #b4befe; font-family: "JetBrains Mono", monospace; font-siz
 .poe-cur-num { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 16px; }
 .poe-cur-dim { color: #a6adc8; font-size: 13px; }
 .poe-cur-th { color: #9399b2; font-size: 12px; font-weight: 600; }
+.poe-stat { background: rgba(17,17,27,0.45); border: 1px solid rgba(205,214,244,0.06); border-radius: 12px; padding: 12px 14px; }
+.poe-stat-num { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 26px; }
+.poe-kbd-plain { font-family: "JetBrains Mono", monospace; color: #9399b2; font-size: 12px; }
 separator { background: rgba(205,214,244,0.07); min-height: 1px; }
 .poe-trend-up { color: #a6e3a1; font-weight: 600; font-size: 12px; }
 .poe-trend-down { color: #f38ba8; font-weight: 600; font-size: 12px; }
@@ -211,73 +214,120 @@ def build_card_widget(card: dict) -> Gtk.Widget:
     return box
 
 
-def build_currency_card(v: dict) -> Gtk.Widget:
-    """Single bordered currency card (mockup B): head strip (icon + name/stack +
-    trend) over the ninja-style rate grid. `v` is a views.currency_view dict."""
-    # One bordered poe-card box wraps the head strip AND the grid so the
-    # whole currency column reads as a single framed card (mockup B).
-    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-    card.add_css_class("poe-card")
+_UNIT_COLOR = {"exalted": "#f9e2af", "divine": "#89dceb", "chaos": "#fab387", "mirror": "#cba6f7"}
 
-    # Head row: [icon][name/stack vbox]  <hexpand spacer>  [trend label]
-    head = Gtk.Box(spacing=8)
+
+def _rate_chart(row: dict) -> Gtk.Widget:
+    """7-day line chart of one rate (poe2scout daily points), day names under it."""
+    hist = row["history"]
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    box.add_css_class("poe-stat")
+    top = Gtk.Box()
+    top.append(_label(_esc(f"{len(hist) - 1} days · in {row['have']}"), "poe-dim", wrap=False))
+    top.append(Gtk.Box(hexpand=True))
+    top.append(_label(_esc(f"{views._fmt_rate(hist[0])} → {views._fmt_rate(hist[-1])}"), "poe-kbd-plain", wrap=False))
+    box.append(top)
+
+    lo, hi = min(hist), max(hist)
+    span = (hi - lo) or abs(hi) or 1.0
+
+    days = row["days"]
+    label_h = 18 if any(days) else 0
+
+    def draw(_area, cr, w, h):
+        pad = 16  # room for a centred day name under the end points
+        h -= label_h
+        pts = [(pad + i * (w - 2 * pad) / (len(hist) - 1),
+                6 + (1 - (v - lo) / span) * (h - 12)) for i, v in enumerate(hist)]
+        cr.set_source_rgba(0.576, 0.6, 0.698, 1)  # overlay2 #9399b2
+        cr.set_font_size(11)
+        for (x, _y), d in zip(pts, days):
+            ext = cr.text_extents(d)
+            cr.move_to(x - ext.width / 2 - ext.x_bearing, h + label_h - 4)
+            cr.show_text(d)
+        cr.move_to(pts[0][0], h)
+        for x, y in pts:
+            cr.line_to(x, y)
+        cr.line_to(pts[-1][0], h)
+        cr.close_path()
+        cr.set_source_rgba(0.706, 0.745, 0.996, 0.12)  # lavender #b4befe
+        cr.fill()
+        cr.move_to(*pts[0])
+        for x, y in pts[1:]:
+            cr.line_to(x, y)
+        cr.set_source_rgba(0.706, 0.745, 0.996, 1)
+        cr.set_line_width(2)
+        cr.stroke()
+        cr.arc(pts[-1][0], pts[-1][1], 3.5, 0, 6.2832)
+        cr.fill()
+
+    area = Gtk.DrawingArea(hexpand=True)
+    area.set_content_height(110 + label_h)
+    area.set_draw_func(draw)
+    box.append(area)
+    return box
+
+
+def build_currency_card(v: dict) -> Gtk.Widget:
+    """Currency card: head, two rate tiles with their 7-day change, a chart
+    of the first rate, and the exchange-rate list. Chart and changes need
+    poe2scout history; the exchange fallback shows tiles and rates only."""
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    card.add_css_class("poe-card")
+    rows = v["rows"]
+
+    head = Gtk.Box(spacing=10)
     icon = _icon(v["icon"], 44)
     if icon:
         head.append(icon)
     names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
     names.append(_label(f"<b>{_esc(v['name'])}</b>", "poe-name", wrap=False))
-    names.append(_label(f"stack {_esc(v['stack'])}", "poe-base", wrap=False))
+    sub = f"stack {v['stack']}"
+    if rows and v["stack"] not in ("1", 1):
+        sub += f" · ≈ {rows[0]['stack_value']} {rows[0]['have']}"
+    names.append(_label(_esc(sub), "poe-base", wrap=False))
     head.append(names)
-    if v["trend"] is not None:
-        spacer = Gtk.Box(hexpand=True)
-        head.append(spacer)
-        trend_css = "poe-trend-up" if v["trend"] >= 0 else "poe-trend-down"
-        head.append(_label(_esc(f"{v['trend']:+.1f}%"), trend_css, xalign=1.0, wrap=False))
     card.append(head)
 
-    grid = Gtk.Grid(column_spacing=32, row_spacing=12)
-    # Ninja-style fixed direction: every row reads "1 <item> = X <have>".
-    # The header "1 <item> =" box anchors the shared left side; per-row cells
-    # carry the rate (X + payment icon), stack value, and offer count.
+    if not rows:
+        card.append(_label("No price data for this currency.", "poe-dim"))
+        return card
 
-    # Header row: "1 ×" + item icon + "=", then column titles.
-    head_box = Gtk.Box(spacing=4)
-    head_box.append(_label("<b>1 ×</b>", "poe-cur-th", wrap=False))
-    head_box.append(_icon_or_text(v["one_icon"], 26, v["name"], "poe-cur-dim"))
-    head_box.append(_label("=", "poe-cur-th", wrap=False))
-    grid.attach(head_box, 0, 0, 1, 1)
-    grid.attach(_label("Stack", "poe-cur-th", wrap=False), 1, 0, 1, 1)
-    grid.attach(_label("offers", "poe-cur-th", wrap=False), 2, 0, 1, 1)
+    tiles = Gtk.Box(spacing=10, homogeneous=True)
+    for r in rows[:2]:
+        t = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        t.add_css_class("poe-stat")
+        t.append(_label(_esc(f"1 {v['name']} buys"), "poe-dim", wrap=False))
+        num = Gtk.Box(spacing=8)
+        num.append(_label(_esc(r["n"]), "poe-stat-num", wrap=False))
+        color = _UNIT_COLOR.get(r["have"], "#cdd6f4")
+        unit = _label(f'<span foreground="{color}">{_esc(r["have"])}</span>', "poe-cur-dim", wrap=False)
+        unit.set_valign(Gtk.Align.BASELINE)
+        num.append(unit)
+        t.append(num)
+        if r["trend"] is not None:
+            up = r["trend"] >= 0
+            t.append(_label(_esc(f"{'▲' if up else '▼'} {abs(r['trend']):.1f}% this week"),
+                            "poe-trend-up" if up else "poe-trend-down", wrap=False))
+        tiles.append(t)
+    card.append(tiles)
 
-    grid_row = 1  # row 0 = header; each rate row gets a separator above it
-    for r in v["rows"]:
-        # Thin separator line above every rate row (including the first),
-        # spanning all 4 columns; styled via CSS `separator { … }`.
-        sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-        grid.attach(sep, 0, grid_row, 4, 1)
-        grid_row += 1
+    if len(rows[0]["history"]) >= 2:
+        card.append(_rate_chart(rows[0]))
 
-        # Rate cell: "X" + payment icon (26px), plus a dim inverse hint (16px) for sub-1.
-        rate_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        top = Gtk.Box(spacing=4)
-        top.append(_label(f"<b>{_esc(r['n'])}</b>", "poe-cur-num", wrap=False))
-        top.append(_icon_or_text(r["icon"], 26, r["have"], "poe-cur-dim"))
-        rate_box.append(top)
-        if r["inverse"]:
-            hint = Gtk.Box(spacing=4)
-            hint.append(_label("1", "poe-cur-dim", wrap=False))
-            hint.append(_icon_or_text(r["icon"], 16, r["have"], "poe-cur-dim"))
-            hint.append(_label(f"= {_esc(r['inverse'])}", "poe-cur-dim", wrap=False))
-            rate_box.append(hint)
-        grid.attach(rate_box, 0, grid_row, 1, 1)
-        # Stack value carries a 22px payment icon next to the number.
-        stack_box = Gtk.Box(spacing=4)
-        stack_box.append(_label(f"~<b>{_esc(r['stack_value'])}</b>", "poe-cur-num", wrap=False))
-        stack_box.append(_icon_or_text(r["icon"], 22, r["have"], "poe-cur-dim"))
-        grid.attach(stack_box, 1, grid_row, 1, 1)
-        grid.attach(_label(_esc(r["total"]), "poe-cur-dim", wrap=False), 2, grid_row, 1, 1)
-        grid_row += 1
-    card.append(grid)
+    rates = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+    rates.append(_label("EXCHANGE RATES", "poe-label", wrap=False))
+    for r in rows:
+        rates.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+        line = Gtk.Box(spacing=8)
+        line.set_margin_top(8)
+        line.set_margin_bottom(8)
+        line.append(_icon_or_text(r["icon"], 20, "", "poe-cur-dim"))
+        line.append(_label(_esc(r["label"]), "poe-cur-dim", wrap=False))
+        line.append(Gtk.Box(hexpand=True))
+        line.append(_label(_esc(r["ratio"]), "poe-cur-num", wrap=False))
+        rates.append(line)
+    card.append(rates)
     return card
 
 

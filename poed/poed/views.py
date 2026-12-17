@@ -2,6 +2,7 @@
 # All listing/offer reads are defensive: the live trade API omits fields freely (a missing "ign" crashed the panel once).
 
 import math
+from datetime import datetime
 import re
 
 
@@ -321,6 +322,35 @@ def _fmt_rate(x: float) -> str:
     return s
 
 
+CURRENCY_NAMES = {
+    "exalted": "Exalted Orb", "divine": "Divine Orb",
+    "chaos": "Chaos Orb", "mirror": "Mirror of Kalandra",
+}
+
+
+def _pct_change(history) -> float | None:
+    pts = [v for v in history or [] if isinstance(v, (int, float)) and math.isfinite(v)]
+    if len(pts) >= 2 and pts[0] != 0:
+        return round((pts[-1] - pts[0]) / pts[0] * 100, 1)
+    return None
+
+
+def _ratio(raw: float) -> str:
+    """Exchange-rate pair "<have> : <item>", the big side on the left:
+    380 exalted per divine -> "380 : 1"; a mirror worth 610 divines -> "1 : 610"."""
+    big = lambda x: f"{x:,.0f}" if x >= 100 else _fmt_rate(x)
+    if raw >= 1:
+        return f"{big(raw)} : 1"
+    return f"1 : {big(1 / raw)}" if raw > 0 else "—"
+
+
+def _day(iso: str) -> str:
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00")).strftime("%a")
+    except (ValueError, AttributeError):
+        return ""
+
+
 def currency_view(result: dict) -> dict:
     item_icon = result.get("iconPath")
     rows = []
@@ -336,6 +366,13 @@ def currency_view(result: dict) -> dict:
             "inverse": inverse,
             "stack_value": _trim(r.get("stackValue", 0)),
             "total": r.get("total", 0),
+            "label": CURRENCY_NAMES.get(r.get("have", ""), r.get("have", "")),
+            "ratio": _ratio(raw),
+            # Daily points are midnight snapshots; end on the current rate so
+            # the chart and the change agree with the number shown.
+            "history": (r.get("history") or []) + ([raw] if r.get("history") else []),
+            "days": [_day(t) for t in r.get("times") or []] + (["Now"] if r.get("history") else []),
+            "trend": _pct_change((r.get("history") or []) + [raw]) if r.get("history") else None,
         })
     history = result.get("history") or []
     trend = None

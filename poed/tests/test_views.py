@@ -839,3 +839,15 @@ def test_stat_label_uses_items_own_text_for_ranges():
 def test_display_item_level_label_translated():
     card = display_item_card({"itemProps": [{"text": "item.item_level", "value": 29}]})
     assert card["props"] == [{"text": "Item Level", "value": 29}]
+
+
+def test_currency_view_rate_rows_carry_ratio_trend_days():
+    from poed.views import currency_view
+    v = currency_view({"kind": "currency", "name": "Divine Orb", "rates": [
+        {"have": "exalted", "rawUnit": 380, "history": [365, 380],
+         "times": ["2026-12-16T00:00:00", "2026-12-17T00:00:00"]},
+        {"have": "mirror", "rawUnit": 1 / 610},
+    ]})
+    ex, mi = v["rows"]
+    assert (ex["label"], ex["ratio"], ex["trend"], ex["days"]) == ("Exalted Orb", "380 : 1", 4.1, ["Wed", "Thu", "Now"])
+    assert (mi["ratio"], mi["trend"], mi["history"]) == ("1 : 610", None, [])

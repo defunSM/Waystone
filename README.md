@@ -28,7 +28,7 @@ Then run `waystone`. Requires Hyprland (hotkeys are bound dynamically via `hyprc
 
 - **Price check** (`Alt+Z`): hover an item in-game, press the hotkey, get a layer-shell panel with trade listings or currency exchange rates. Press again to re-check the hovered item, `Esc` to close.
 - **Unique scan** (`Alt+X`): scans the screen for unique items and shows click-through price badges, highlighting anything worth more than a configurable exalted threshold.
-- Currency and material prices come from [poe2scout](https://poe2scout.com), with the official trade2 bulk exchange as fallback. Gear listings use trade2 search/fetch, rate-limited.
+- Currency and material prices come from [poe2scout](https://poe2scout.com), with the official trade2 bulk exchange as fallback. The currency card shows two rates with their 7-day change, a 7-day chart, and exchange rates against exalted, divine, chaos and mirror (chart and change need poe2scout data). Gear listings use trade2 search/fetch, rate-limited.
 
 ## Screenshots
 
@@ -46,7 +46,7 @@ Seller names in these shots are placeholders.
 
 ![Settings](screenshots/Settings.png)
 
-**Currency lookup**: exchange rates against exalted/divine, stack value, and offers from poe2scout.
+**Currency lookup**: current rates with their 7-day change, a 7-day chart and cross-rates against the common currencies, from poe2scout.
 
 ![Currency lookup](screenshots/Currency_lookup.png)
 

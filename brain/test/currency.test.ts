@@ -84,10 +84,9 @@ describe("currencyCheck", () => {
     // A greater-exalt-style material: scout gives 5.8 exalted/item, q30776;
     // divinePrice 100.2 exalted/divine. The item's own tag is "chaos" (not a
     // payment currency) so BOTH exalted and divine rows are produced.
-    (scout.scoutPrice as ReturnType<typeof vi.fn>).mockResolvedValue({
-      price: 5.8,
-      quantity: 30776,
-    });
+    // Only the looked-up item is tracked; divine comes from divinePrice.
+    (scout.scoutPrice as ReturnType<typeof vi.fn>).mockImplementation(async (t: string) =>
+      t === "chaos" ? { price: 5.8, quantity: 30776, history: [] } : null);
     (scout.divinePrice as ReturnType<typeof vi.fn>).mockResolvedValue(100.2);
 
     const CHAOS_CLIP = `Item Class: Stackable Currency
@@ -125,10 +124,8 @@ Reforges a rare item with new random modifier values
     const mockBulk = bulkSearch as ReturnType<typeof vi.fn>;
     mockBulk.mockClear();
 
-    (scout.scoutPrice as ReturnType<typeof vi.fn>).mockResolvedValue({
-      price: 100.2,
-      quantity: 1234,
-    });
+    (scout.scoutPrice as ReturnType<typeof vi.fn>).mockImplementation(async (t: string) =>
+      t === "divine" ? { price: 100.2, quantity: 1234, history: [] } : null);
     (scout.divinePrice as ReturnType<typeof vi.fn>).mockResolvedValue(100.2);
 
     const item = parseClipboard(DIVINE_CLIP)._unsafeUnwrap();
@@ -664,6 +661,32 @@ Reforges a rare item with new random modifier values
     const r = await currencyCheck(item, "L");
 
     expect(r.history).toEqual(HISTORY);
+  });
+
+  it("poe2scout hit: chaos and mirror cross-rates with day-matched history", async () => {
+    process.env.POE2_ICON_CACHE = "/tmp/poed-icons-cur-test";
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    const { currencyCheck } = await import("../src/currency");
+    const { parseClipboard } = await import("@/parser");
+    const scout = await import("../src/poe2scout");
+    const T = ["d1", "d2", "d3"];
+    const table: Record<string, any> = {
+      divine: { price: 230, quantity: 9, history: [200, 220, 230], times: T },
+      chaos: { price: 10, quantity: 9, history: [8, 10], times: ["d2", "d3"] },
+      mirror: { price: 230000, quantity: 1, history: [230000], times: ["d3"] },
+    };
+    (scout.scoutPrice as ReturnType<typeof vi.fn>).mockImplementation(async (t: string) => table[t] ?? null);
+    (scout.divinePrice as ReturnType<typeof vi.fn>).mockResolvedValue(230);
+
+    const r = await currencyCheck(parseClipboard(DIVINE_CLIP)._unsafeUnwrap(), "L");
+    expect(r.rates.map((x: any) => x.have)).toEqual(["exalted", "chaos", "mirror"]);
+    const [ex, ch, mi] = r.rates as any[];
+    expect(ex.history).toEqual([200, 220, 230]);
+    expect(ch.rawUnit).toBe(23);
+    // d1 has no chaos price, so it is dropped rather than misaligned.
+    expect(ch.history).toEqual([27.5, 23]);
+    expect(ch.times).toEqual(["d2", "d3"]);
+    expect(mi.rawUnit).toBeCloseTo(0.001, 6);
   });
 
   it("poe2scout miss (exchange fallback): history is empty array", async () => {

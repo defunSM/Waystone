@@ -1,7 +1,7 @@
 import type { ParsedItem } from "@/parser/ParsedItem";
 import { bulkSearch, type BulkSearchResult } from "./bulk";
 import { resolveIcon, resolveCurrencyIcon, round1 } from "./icons";
-import { scoutPrice, divinePrice } from "./poe2scout";
+import { scoutPrice, divinePrice, type ScoutPrice } from "./poe2scout";
 
 // The standard payment currencies, display order fixed by design. Exalted and
 // divine are the only liquid main-exchange currencies; chaos<->exalted is too
@@ -53,6 +53,29 @@ export interface CurrencyRate {
   rawUnit: number; // full precision: how much `have` buys 1 of this item
   stackValue: number; // stack * rawUnit (rounded to 1dp)
   total: number; // offers seen for this pair (0 for a pure-derived row)
+  history?: number[]; // poe2scout only: this rate per day, oldest→newest
+  times?: string[]; // ISO day of each history entry
+}
+
+// Extra cross-rates shown from poe2scout data only (the exchange fallback is
+// rate-limited, so it keeps to PAYMENT_TAGS).
+const SCOUT_EXTRA_TAGS = ["chaos", "mirror"] as const;
+
+/** The item's exalted history re-expressed in `ref` (also exalted-priced),
+ * matched by day. No ref = the exalted row itself. */
+function rateHistory(item: ScoutPrice, ref: ScoutPrice | null): { history: number[]; times: string[] } {
+  const times = item.times ?? [];
+  if (!ref) return { history: item.history, times };
+  const at = new Map((ref.times ?? []).map((t, i) => [t, ref.history[i]]));
+  const out = { history: [] as number[], times: [] as string[] };
+  item.history.forEach((v, i) => {
+    const r = at.get(times[i]);
+    if (r != null && r > 0) {
+      out.history.push(v / r);
+      out.times.push(times[i]);
+    }
+  });
+  return out;
 }
 
 /** Median of a numeric array. Copies internally; never mutates the input. */
@@ -240,15 +263,19 @@ async function scoutRates(
 
   // Collect the rawUnit rows first, then resolve every payment icon in
   // parallel (each paymentIcon is independent of the others).
-  const rows: Array<{ have: string; rawUnit: number }> = [];
-  for (const have of haves) {
+  const rows: Array<{ have: string; rawUnit: number; history: number[]; times: string[] }> = [];
+  const extra = SCOUT_EXTRA_TAGS.filter((t) => t !== tag && !haves.includes(t));
+  for (const have of [...haves, ...extra]) {
     if (have === "exalted") {
-      rows.push({ have, rawUnit: scout.price });
-    } else if (have === "divine") {
-      // Need the league's exalted-per-divine to convert; skip if unknown.
-      if (dp == null || !(dp > 0)) continue;
-      rows.push({ have, rawUnit: scout.price / dp });
+      rows.push({ have, rawUnit: scout.price, ...rateHistory(scout, null) });
+      continue;
     }
+    const ref = await scoutPrice(have, league);
+    // Divine prefers the league's exalted-per-divine; others need scout data.
+    const unit = have === "divine" ? (dp ?? ref?.price) : ref?.price;
+    if (unit == null || !(unit > 0)) continue;
+    const h = ref ? rateHistory(scout, ref) : { history: [], times: [] };
+    rows.push({ have, rawUnit: scout.price / unit, ...h });
   }
 
   const icons = await Promise.all(rows.map((r) => paymentIcon(r.have)));
@@ -258,6 +285,8 @@ async function scoutRates(
     rawUnit: r.rawUnit,
     stackValue: round1(r.rawUnit * stack),
     total: scout.quantity,
+    history: r.history,
+    times: r.times,
   }));
 
   return { rates, history: scout.history };

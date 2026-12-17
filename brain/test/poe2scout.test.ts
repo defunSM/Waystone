@@ -96,8 +96,8 @@ it("priceMap: warms once within TTL (dedupes/caches)", async () => {
   expect(proxy.mock.calls.length).toBe(callsAfterFirst);
 
   expect(m1).toBe(m2);
-  expect(m1.get("greater-exalted-orb")).toEqual({ price: 5.8, quantity: 33173, history: [] });
-  expect(m1.get("mirror")).toEqual({ price: 12000, quantity: 4, history: [] });
+  expect(m1.get("greater-exalted-orb")).toEqual({ price: 5.8, quantity: 33173, history: [], times: [] });
+  expect(m1.get("mirror")).toEqual({ price: 12000, quantity: 4, history: [], times: [] });
 });
 
 it("priceMap: refetches after the cache is cleared (TTL expiry seam)", async () => {
@@ -129,6 +129,7 @@ it("scoutPrice: hit returns the cached entry", async () => {
     price: 5.8,
     quantity: 33173,
     history: [],
+    times: [],
   });
 });
 
