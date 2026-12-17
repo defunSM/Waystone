@@ -183,3 +183,14 @@ def test_autodetect(monkeypatch, cookie_db):
     profile_dir = cookie_db.parent
     monkeypatch.setattr(sessid, "firefox_profiles", lambda home=None: [profile_dir])
     assert sessid.autodetect() == "sess-live"
+
+
+def test_firefox_profiles_include_zen(tmp_path, monkeypatch):
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    zen = tmp_path / ".config/zen"
+    zen.mkdir(parents=True)
+    (zen / "profiles.ini").write_text(
+        "[Profile1]\nPath=w2.Default Profile\nDefault=1\n[Profile0]\nPath=n1.Default (release)\n"
+    )
+    assert sessid.firefox_profiles(home=tmp_path) == [
+        zen / "w2.Default Profile", zen / "n1.Default (release)"]

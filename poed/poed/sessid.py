@@ -1,4 +1,6 @@
-"""Read POESESSID from the user's Firefox profile when config has none.
+"""Read POESESSID from the user's Firefox (or Zen / LibreWolf) profile when
+config has none. Chromium browsers encrypt cookies with a keyring key, so
+they aren't read: paste POESESSID into config.toml instead.
 
 Read-only, single cookie, value never logged. Firefox keeps cookies in
 plaintext sqlite; the live DB is WAL-locked by a running browser, so open
@@ -47,7 +49,9 @@ def firefox_profiles(home: Path | None = None) -> list[Path]:
     """
     home = home or Path.home()
     xdg_config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
-    bases = [xdg_config / "mozilla/firefox", home / ".mozilla/firefox"]
+    # Zen and LibreWolf are Firefox forks with the same profile layout.
+    bases = [xdg_config / "mozilla/firefox", home / ".mozilla/firefox",
+             xdg_config / "zen", home / ".zen", home / ".librewolf"]
     profiles: list[Path] = []
     for ff in bases:
         profiles.extend(_profiles_from_ini(ff))

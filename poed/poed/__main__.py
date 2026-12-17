@@ -171,7 +171,7 @@ class App:
             msg = (
                 "previous session not found — paste POESESSID into config.toml"
                 if startup
-                else "no session — paste POESESSID into config.toml "
+                else "no session — log in on pathofexile.com in Firefox or Zen, or paste POESESSID into config.toml "
                 "(F12 on pathofexile.com → Storage → Cookies)"
             )
             GLib.idle_add(box.set_status, msg)
