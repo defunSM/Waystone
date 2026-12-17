@@ -125,6 +125,9 @@ scale value { color: #b4befe; font-family: "JetBrains Mono", monospace; font-siz
   border-radius: 999px; padding: 3px 12px; min-height: 0; box-shadow: none; }
 .poe-pill:hover { background: rgba(205,214,244,0.10); }
 .poe-pill-text { color: #cdd6f4; font-size: 13px; }
+button.poe-pill-btn { background: rgba(180,190,254,0.14); color: #b4befe; border: none; box-shadow: none;
+  border-radius: 999px; padding: 1px 10px; min-height: 0; font-size: 12px; font-weight: 600; }
+button.poe-pill-btn:hover { background: rgba(180,190,254,0.24); }
 .poe-dot-ok { color: #a6e3a1; font-size: 9px; }
 button.poe-league-item { background: transparent; border: none; box-shadow: none; color: #cdd6f4;
   padding: 6px 12px; border-radius: 8px; }
@@ -454,6 +457,8 @@ class OverlayPanel:
         root.add_css_class("poe-main")
         root.set_overflow(Gtk.Overflow.HIDDEN)
         root.append(self._title_bar())
+        self._status_slot = Gtk.Box()  # login detection messages
+        root.append(self._status_slot)
         root.append(box)
         root.append(self._footer())
         self._win.set_child(root)
@@ -475,6 +480,8 @@ class OverlayPanel:
         bar.append(_label("Waystone", "poe-title", wrap=False))
         bar.append(self._league_pill())
         bar.append(Gtk.Box(hexpand=True))
+        self._login_slot = Gtk.Box()  # LoginBox pill, see attach_loginbox
+        bar.append(self._login_slot)
         close = Gtk.Button(icon_name="window-close-symbolic", tooltip_text="Close (Esc / B)")
         close.add_css_class("poe-icon-btn")
         close.connect("clicked", lambda _b: self.hide())
@@ -963,8 +970,11 @@ class OverlayPanel:
     # -- public API (GLib main thread only) --------------------------------
 
     def attach_loginbox(self, box) -> None:
-        """Bind a LoginBox so it shows/hides with the panel."""
+        """Put the LoginBox pill on the right of the title bar, its status
+        message under the title bar."""
         self._loginbox = box
+        self._login_slot.append(box.widget)
+        self._status_slot.append(box.status)
 
     def show_loading(self) -> None:
         self._nav_i = 0
@@ -1399,8 +1409,6 @@ class OverlayPanel:
         # that on the next present() the window re-sizes to its natural content
         # width/height rather than keeping the previous (larger) surface.
         self._win.set_default_size(1, 1)
-        if self._loginbox is not None:
-            self._loginbox.set_visible(False)
         self._league_pop.popdown()
         # Release keyboard so the game regains input the moment the panel hides.
         LayerShell.set_keyboard_mode(self._win, LayerShell.KeyboardMode.NONE)
@@ -1432,8 +1440,6 @@ class OverlayPanel:
         # Re-assert the saved/centered spot after present — also exercises the
         # live-margin-after-present path the drag relies on.
         draggable.set_position(self._win, *self._pos)
-        if self._loginbox is not None:
-            self._loginbox.set_visible(True)
         if self._on_visibility is not None:
             self._on_visibility(True)
         # The content was just rebuilt; its natural size isn't known until the

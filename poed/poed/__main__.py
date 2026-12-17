@@ -359,10 +359,7 @@ class App:
             application, self.cfg, on_requery=self.on_requery,
             on_visibility=self.on_visibility, positions=self.positions,
         )
-        loginbox = LoginBox(
-            application, self.on_login, self.on_logout, positions=self.positions,
-            game_class=self.cfg["game_window_class"],
-        )
+        loginbox = LoginBox(self.on_login, self.on_logout)
         self.loginbox = loginbox
         self.panel.attach_loginbox(loginbox)
         # Restore last session's login if the flag is set (resolves a fresh

@@ -1,9 +1,9 @@
-"""Standalone layer-shell login/status mini-widget (mockup B).
+"""Login/status pill for the panel's title bar.
 
-Anchored TOP+LEFT, offset ~35% of the primary monitor width. Click-only:
-the Login button is the sole trigger for cookie detection; the panel never
-auto-detects at startup. Shows ○ anonymous / ● <account name> and a single
-button that swaps Login/Logout per state, plus a transient status line.
+Click-only: the Login button is the sole trigger for cookie detection; the
+panel never auto-detects at startup. Shows ○ anonymous / ● <account name>
+and one button that swaps Login/Logout per state. `status` is a separate
+label the panel puts under the title bar for detection messages.
 
 All text is set via Gtk.Label.set_text (no markup) — the account name is a
 remote value, and set_text needs no escaping.
@@ -14,70 +14,33 @@ import logging
 import gi
 
 gi.require_version("Gtk", "4.0")
-gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gtk, Gdk, Gtk4LayerShell as LayerShell  # noqa: E402
-
-from . import draggable
+from gi.repository import Gtk  # noqa: E402
 
 _LOG = logging.getLogger("waystone.login")
 
 
-def _default_pos(mon_w: int) -> tuple[int, int]:
-    return (int(mon_w * 0.35), 0)
-
-
 class LoginBox:
-    def __init__(self, app: Gtk.Application, on_login, on_logout, positions=None,
-                 game_class: str = ""):
+    def __init__(self, on_login, on_logout):
         self._on_login = on_login
         self._on_logout = on_logout
         self._mode = "anonymous"  # "anonymous" | "logged_in" (button label source)
-        self._positions = positions
-        self._game_class = game_class
 
-        self._win = Gtk.Window(application=app)
-        LayerShell.init_for_window(self._win)
-        LayerShell.set_layer(self._win, LayerShell.Layer.OVERLAY)
-        # Pointer-only widget — never grab the keyboard from the game.
-        LayerShell.set_keyboard_mode(self._win, LayerShell.KeyboardMode.NONE)
-
-        mon_w, _mon_h = draggable.monitor_geometry()
-        # Saved position wins; first run falls back to ~35% across the monitor.
-        saved = positions.get("login") if positions is not None else None
-        self._pos = saved if saved is not None else _default_pos(mon_w)
-        # Follow the game like the panel (margins are relative to the attached
-        # monitor's origin); set_visible re-attaches on every show.
-        target = draggable.game_window_monitor(self._game_class)
-        gdkm = draggable.attach_monitor(self._win, target.get("name") if target else None)
-        if gdkm is not None:
-            geo = gdkm.get_geometry()
-            self._pos = draggable.position_on_monitor(saved, geo.width, geo.height, _default_pos)
-        draggable.anchor_top_left(self._win, *self._pos)
-
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        box.add_css_class("poe-panel")
-        box.append(draggable.make_drag_handle(self._win, self._get_pos, self._save_pos))
-
-        line = Gtk.Box(spacing=8)
+        self.widget = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER)
+        self.widget.add_css_class("poe-pill")
         self._dot = Gtk.Label()
-        self._dot.set_text("○")
         self._name = Gtk.Label(xalign=0.0)
-        self._name.set_text("anonymous")
-        self._name.set_hexpand(True)
-        self._btn = Gtk.Button(label="Login")
-        self._btn.add_css_class("poe-btn")
+        self._name.add_css_class("poe-pill-text")
+        self._btn = Gtk.Button()
+        self._btn.add_css_class("poe-pill-btn")
         self._btn.connect("clicked", self._on_click)
-        line.append(self._dot)
-        line.append(self._name)
-        line.append(self._btn)
-        box.append(line)
+        self.widget.append(self._dot)
+        self.widget.append(self._name)
+        self.widget.append(self._btn)
 
-        self._status = Gtk.Label(xalign=0.0)
-        self._status.add_css_class("poe-dim")
-        self._status.set_text("")
-        box.append(self._status)
-
-        self._win.set_child(box)
+        self.status = Gtk.Label(xalign=0.0, wrap=True, visible=False,
+                                margin_start=18, margin_end=18, margin_bottom=6)
+        self.status.add_css_class("poe-dim")
+        self.set_anonymous()
 
     def _on_click(self, _btn):
         _LOG.info("button clicked")
@@ -89,63 +52,34 @@ class LoginBox:
             self.set_busy()
             self._on_login()
 
-    # -- drag-to-move ------------------------------------------------------
-
-    def _get_pos(self):
-        return self._pos
-
-    def _save_pos(self, x: int, y: int) -> None:
-        w, h = self._win.get_width(), self._win.get_height()
-        if w > 0 and h > 0:
-            mon_w, mon_h = draggable.monitor_geometry()
-            x, y = draggable.clamp_position(x, y, mon_w, mon_h, w, h)
-        self._pos = (int(x), int(y))
-        if self._positions is not None:
-            self._positions.set("login", *self._pos)
-        draggable.set_position(self._win, *self._pos)
+    def _show(self, dot: str, name: str, button: str, status: str = "") -> None:
+        self._dot.set_text(dot)
+        self._dot.set_css_classes(["poe-dot-ok" if dot == "●" else "poe-dim"])
+        self._name.set_text(name)
+        # Logged out shows just the button: the title bar stays narrow.
+        self._dot.set_visible(name != "anonymous")
+        self._name.set_visible(name != "anonymous")
+        self._btn.set_label(button)
+        self.status.set_text(status)
+        self.status.set_visible(bool(status))
 
     # -- public API (GLib main thread only) --------------------------------
 
-    def set_visible(self, visible: bool) -> None:
-        if visible:
-            target = draggable.game_window_monitor(self._game_class)
-            gdkm = draggable.attach_monitor(self._win, target.get("name") if target else None)
-            if gdkm is not None:
-                geo = gdkm.get_geometry()
-                self._pos = draggable.position_on_monitor(
-                    self._pos, geo.width, geo.height, _default_pos
-                )
-            self._win.present()
-            draggable.set_position(self._win, *self._pos)
-        else:
-            self._win.set_visible(False)
-
     def set_anonymous(self) -> None:
         self._mode = "anonymous"
-        self._dot.set_text("○")
-        self._name.set_text("anonymous")
-        self._btn.set_label("Login")
-        self._status.set_text("")
+        self._show("○", "anonymous", "Login")
 
     def set_busy(self) -> None:
-        self._dot.set_text("○")
-        self._name.set_text("checking…")
-        self._status.set_text("")
+        self._show("○", "checking…", self._btn.get_label() or "Login")
 
     def set_logged_in(self, name: str) -> None:
         _LOG.info("verified")
         self._mode = "logged_in"
-        self._dot.set_text("●")
-        self._name.set_text(name or "logged in")
-        self._btn.set_label("Logout")
-        self._status.set_text("")
+        self._show("●", name or "logged in", "Logout")
 
     def set_status(self, message: str) -> None:
         _LOG.info("status — %s", message)
-        # Detection failed/finished without logging in: reset the dot + button
-        # out of the busy state so the user can read the message and retry.
+        # Detection failed/finished without logging in: back to anonymous so
+        # the user can read the message and retry.
         self._mode = "anonymous"
-        self._dot.set_text("○")
-        self._name.set_text("anonymous")
-        self._btn.set_label("Login")
-        self._status.set_text(message)
+        self._show("○", "anonymous", "Login", message)
