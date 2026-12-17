@@ -43,7 +43,10 @@ popover > contents { background: rgba(24,24,37,0.97); color: #cdd6f4;
 .poe-drag:hover { background: rgba(205,214,244,0.03); }
 .poe-title { color: #cdd6f4; font-size: 13px; font-weight: 600; }
 .poe-col-left { padding: 16px; }
-.poe-divide { border-right: 1px solid rgba(205,214,244,0.07); }
+.poe-split { min-width: 7px; background: linear-gradient(to right, transparent 3px,
+    rgba(205,214,244,0.07) 3px, rgba(205,214,244,0.07) 4px, transparent 4px); }
+.poe-split:hover, .poe-split-drag { background: linear-gradient(to right, transparent 2px,
+    #b4befe 2px, #b4befe 5px, transparent 5px); }
 .poe-col-right { padding: 16px; }
 .poe-listwrap { background: rgba(17,17,27,0.30); border-radius: 14px; }
 .poe-card { background: transparent; border: none; padding: 0; }
@@ -340,7 +343,9 @@ class OverlayPanel:
 
         self._card_slot = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         # minimum card width — 350px first test; natural sizing still grows beyond
-        self._card_slot.set_size_request(390, -1)
+        saved_split = positions.get("panel_split") if positions is not None else None
+        self._card_w = saved_split[0] if saved_split else 390
+        self._card_slot.set_size_request(self._card_w, -1)
         # Card column takes its natural width; listings flex on the right.
         self._header = Gtk.Box(spacing=6)  # currency view summary strip only
         self._list = Gtk.ListBox()
@@ -360,7 +365,6 @@ class OverlayPanel:
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         self._left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self._left.add_css_class("poe-col-left")
-        self._left.add_css_class("poe-divide")
         self._left.append(self._card_slot)
         self._right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, hexpand=True)
         self._right.add_css_class("poe-col-right")
@@ -378,6 +382,7 @@ class OverlayPanel:
         self._right.append(self._drawer)
         self._right_wanted = True
         box.append(self._left)
+        box.append(self._split_handle())
         box.append(self._right)
         # Vertical root: title bar (drag strip), columns, settings drawer, footer.
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -587,6 +592,50 @@ class OverlayPanel:
         drag.connect("drag-end", _end)
         self._win.add_controller(drag)
         return grip
+
+    def _split_handle(self) -> Gtk.Widget:
+        """Drag to set the item column's width. Like the corner grip, the
+        gesture sits on the window: the handle moves with the drag."""
+        self._split = Gtk.Box()
+        self._split.add_css_class("poe-split")
+        self._split.set_cursor_from_name("col-resize")
+        drag = Gtk.GestureDrag()
+        live = {"on": False, "w": 0, "last": 0}
+
+        def _begin(g, x, y):
+            ok, b = self._split.compute_bounds(self._win)
+            if not ok or not self._split.get_visible() or not (
+                    b.get_x() - 3 <= x <= b.get_x() + b.get_width() + 3
+                    and b.get_y() <= y <= b.get_y() + b.get_height()):
+                live["on"] = False
+                g.set_state(Gtk.EventSequenceState.DENIED)
+                return
+            live.update(on=True, w=self._card_w, last=0)
+            self._split.add_css_class("poe-split-drag")
+            g.set_state(Gtk.EventSequenceState.CLAIMED)
+
+        def _update(_g, dx, _dy):
+            if not live["on"]:
+                return
+            now = GLib.get_monotonic_time()
+            if now - live["last"] < 16_000:
+                return
+            live["last"] = now
+            self._card_w = max(300, min(1000, int(live["w"] + dx)))
+            self._card_slot.set_size_request(self._card_w, -1)
+            self._settle_size()
+
+        def _end(_g, _dx, _dy):
+            if live["on"] and self._positions is not None:
+                self._positions.set("panel_split", self._card_w, 0)
+            live["on"] = False
+            self._split.remove_css_class("poe-split-drag")
+
+        drag.connect("drag-begin", _begin)
+        drag.connect("drag-update", _update)
+        drag.connect("drag-end", _end)
+        self._win.add_controller(drag)
+        return self._split
 
     def _set_list_size(self, w, h) -> None:
         w, h = max(300, int(w)), max(200, int(h))
@@ -1095,7 +1144,7 @@ class OverlayPanel:
         self._drawer.set_visible(on)
         self._listwrap.set_visible(not on)
         self._right.set_visible(on or self._right_wanted)
-        (self._left.add_css_class if self._right.get_visible() else self._left.remove_css_class)("poe-divide")
+        self._split.set_visible(self._left.get_visible() and self._right.get_visible())
         self._settle_size()
 
     def _cols(self, left: bool, right: bool) -> None:
@@ -1103,7 +1152,7 @@ class OverlayPanel:
         self._left.set_visible(left)
         self._right.set_visible(right or self._drawer.get_visible())
         # Divider only between two visible columns.
-        (self._left.add_css_class if self._right.get_visible() else self._left.remove_css_class)("poe-divide")
+        self._split.set_visible(self._left.get_visible() and self._right.get_visible())
 
     def is_visible(self) -> bool:
         return self._win.get_visible()

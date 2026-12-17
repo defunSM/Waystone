@@ -470,6 +470,7 @@ def keybind_rows(cfg: dict) -> list[tuple[str, str]]:
         ("Number box", "Minimum value for that mod"),
         ("Drag ⠿⠿⠿ strip", "Move panel"),
         ("Drag ◢ corner", "Resize panel"),
+        ("Drag middle divider", "Widen / narrow item column"),
         ("D-pad / stick ↑ ↓", "Controller: select mod / button"),
         ("D-pad / stick ← →", "Controller: lower / raise minimum"),
         ("A", "Controller: toggle mod / press button"),
