@@ -23,3 +23,11 @@ def test_pick_name_uses_tier_marks():
     assert stashscan.pick_name(names, 0) == "Exalted Orb"
     assert stashscan.pick_name(names, 2) == "Greater Exalted Orb"
     assert stashscan.pick_name(names, 3) == "Perfect Exalted Orb"
+
+
+def test_gold_icon_after_digits_is_not_read_as_a_digit():
+    """Orb of Alchemy "10": its gold art right after the 0 matched a faint
+    "3" and the stack read 103. Exalted "143" keeps its weak but real 3."""
+    img = cv2.imread(str(FIX.with_name("stash_alch_exalt.png")))
+    assert stashscan.read_count(img[:, :71]) == 10
+    assert stashscan.read_count(img[:, 71:]) == 143

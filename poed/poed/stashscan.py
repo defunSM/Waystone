@@ -72,6 +72,11 @@ def read_count(slot: np.ndarray) -> int | None:
             # icon art behind the number rarely is both.
             if p[fill].mean() < 165 or p[line].mean() > 95:
                 continue
+            # A weak match must be bright white too: gold icon art right
+            # after a "10" passed as a faint "3" (score 0.51, fill 178) and
+            # read 103; real digits fill 190+ (a weak real "3" in 143: 0.57, 242).
+            if r[yy, xx] < 0.6 and p[fill].mean() < 200:
+                continue
             cands.append((float(r[yy, xx]), int(xx), int(yy), c, tw))
     strong = [k for k in cands if k[0] > 0.6 and k[1] < w * 0.3]
     if not strong:
