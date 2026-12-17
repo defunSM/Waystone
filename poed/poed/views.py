@@ -132,7 +132,7 @@ def price_rows(result: dict) -> list[dict]:
     return rows
 
 
-_DISPLAY_GROUPS = [  # trade API categories; prefix/suffix split is not available for listings
+_DISPLAY_GROUPS = [  # trade API categories; explicit mods split by their P#/S# tier
     ("enchantMods", "Enchants"),
     ("runeMods", "Runes"),
     ("implicitMods", "Implicits"),
@@ -146,11 +146,23 @@ def display_item_card(display_item: dict) -> dict:
     groups = []
     for key, label in _DISPLAY_GROUPS:
         lines = [
-            {"text": f"{l.get('text', '')}{l.get('value', '')}"}
+            {"text": f"{l.get('text', '')}{l.get('value', '')}",
+             "tier": tier_label(l.get("tier")), "_raw": str(l.get("tier") or "")}
             for l in (display_item.get(key) or [])
         ]
-        if lines:
-            groups.append((label, lines))
+        if key == "explicitMods":
+            # Trade tiers say P#/S#: that is the prefix/suffix split.
+            split = {"Prefixes": [], "Suffixes": [], "Mods": []}
+            for l in lines:
+                r = l["_raw"]
+                split["Prefixes" if r.startswith("P") and "S" not in r
+                      else "Suffixes" if r.startswith("S") and "P" not in r
+                      else "Mods"].append(l)
+            parts = [(k, v) for k, v in split.items() if v]
+        else:
+            parts = [(label, lines)] if lines else []
+        for lbl, ls in parts:
+            groups.append((lbl, [{k: v for k, v in l.items() if k != "_raw"} for l in ls]))
     title = display_item.get("title") or []
     props = [
         {"text": l.get("text", ""), "value": l.get("value", "")}
@@ -241,6 +253,7 @@ def stat_groups(result: dict) -> list[tuple[str, list[dict]]]:
     """
     # Accumulate rows per label, preserving first-seen insertion order for extras.
     buckets: dict[str, list[dict]] = {}
+    tiers = _mod_tiers(result)
     for row in stat_rows(result):
         if row["tag"] == "property":
             continue  # property stats live in prop_rows, not here
@@ -255,7 +268,16 @@ def stat_groups(result: dict) -> list[tuple[str, list[dict]]]:
                 label = "Suffixes"
             elif gen == "corrupted":
                 label = "Corruption"  # Corruption Enhancement = corrupted implicit
+        row["tier"] = tiers.get(_norm_mod(row["text"]))
         buckets.setdefault(label, []).append(row)
+    # Mods with no stat filter (local weapon damage/speed: the searcher
+    # covers them through the DPS and APS properties) stay in their own
+    # group, display-only, instead of a separate catch-all section.
+    for line in unsearchable_lines(result):
+        buckets.setdefault(line["group"], []).append({
+            "text": line["text"], "label": line["text"], "tier": line["tier"],
+            "display_only": True,
+        })
 
     # Build ordered result: canonical order first, then any extra labels.
     seen: set[str] = set()
@@ -350,12 +372,36 @@ def unsearchable_lines(result: dict) -> list[dict]:
         return []
     mods = item.get("mods") or {}
     searchable = {_norm_mod(s.get("text", "")) for s in result.get("stats") or []}
+    labels = dict(_GROUPS)
     out: list[dict] = []
-    for lines in mods.values():
+    for key, lines in mods.items():
         for line in lines or []:
             text = line.get("text", "")
             if _norm_mod(text) not in searchable:
-                out.append({"text": text})
+                out.append({"text": text, "group": labels.get(key, "Mods"),
+                            "tier": tier_label(line.get("tier"))})
+    return out
+
+
+def tier_label(tier) -> str | None:
+    """Own-item tiers come as ints (advanced copy), listing tiers as trade
+    strings ("P1", "S3", "P1 + S2"). Shown as "T1"; the group header already
+    says prefix or suffix."""
+    if tier is None or tier == "":
+        return None
+    if isinstance(tier, (int, float)):
+        return f"T{int(tier)}"
+    return re.sub(r"\b[PS](\d+)", r"T\1", str(tier))
+
+
+def _mod_tiers(result: dict) -> dict[str, str]:
+    """Normalized mod text -> tier label, from the parsed item's mods."""
+    out: dict[str, str] = {}
+    for lines in ((result.get("item") or {}).get("mods") or {}).values():
+        for line in lines or []:
+            t = tier_label(line.get("tier"))
+            if t:
+                out.setdefault(_norm_mod(line.get("text", "")), t)
     return out
 
 

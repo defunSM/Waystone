@@ -596,7 +596,7 @@ def test_unsearchable_lines_excludes_matched_includes_nonscalable():
         ],
     }
     lines = unsearchable_lines(result)
-    assert lines == [{"text": "157 to Evasion Rating"}]
+    assert lines == [{"text": "157 to Evasion Rating", "group": "Suffixes", "tier": None}]
 
 
 def test_unsearchable_lines_decimal_tokens_match():
@@ -788,3 +788,39 @@ def test_wiki_url():
         == "https://www.poe2wiki.net/wiki/The_Eternal_Spark"
     assert views.wiki_url({"name": "Sol Core", "base": "Piercing Crossbow", "rarity": "Rare"}) \
         == "https://www.poe2wiki.net/wiki/Piercing_Crossbow"
+
+
+def test_local_weapon_mods_stay_in_their_group_with_tiers():
+    result = {
+        "item": {"mods": {
+            "prefix": [{"text": "36% increased Physical Damage", "tier": 4},
+                       {"text": "16 to Accuracy Rating", "tier": 7}],
+            "suffix": [{"text": "25 to Strength", "tier": 3},
+                       {"text": "10% increased Attack Speed", "tier": 5}],
+        }},
+        "stats": [
+            {"id": 0, "text": "# to Accuracy Rating", "value": 16, "enabled": False,
+             "tag": "explicit", "generation": "prefix"},
+            {"id": 1, "text": "# to Strength", "value": 25, "enabled": True,
+             "tag": "explicit", "generation": "suffix"},
+        ],
+    }
+    groups = dict(stat_groups(result))
+    assert [(r["label"], r["tier"], r.get("display_only", False)) for r in groups["Prefixes"]] == [
+        ("16 to Accuracy Rating", "T7", False),
+        ("36% increased Physical Damage", "T4", True),
+    ]
+    assert [(r["label"], r["tier"]) for r in groups["Suffixes"]] == [
+        ("25 to Strength", "T3"), ("10% increased Attack Speed", "T5")]
+
+
+def test_listing_tiers_split_prefixes_suffixes():
+    di = {"explicitMods": [
+        {"text": "Adds 10 to 20 Physical Damage", "tier": "P2"},
+        {"text": "+30 to Strength", "tier": "S1"},
+        {"text": "Hybrid", "tier": "P1 + S3"},
+    ]}
+    groups = dict(display_item_card(di)["groups"])
+    assert groups["Prefixes"] == [{"text": "Adds 10 to 20 Physical Damage", "tier": "T2"}]
+    assert groups["Suffixes"] == [{"text": "+30 to Strength", "tier": "T1"}]
+    assert groups["Mods"] == [{"text": "Hybrid", "tier": "T1 + T3"}]

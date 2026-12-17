@@ -77,6 +77,8 @@ entry.poe-vbox { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-
     border-radius: 8px; min-height: 24px; min-width: 0; padding: 0 6px; box-shadow: none; }
 entry.poe-vbox:focus-within { border-color: #b4befe; }
 .poe-frow { padding: 3px 8px; border-radius: 10px; }
+.poe-tier { font-family: "JetBrains Mono", monospace; color: #89b4fa; font-size: 10px; }
+.poe-tier-dim { font-family: "JetBrains Mono", monospace; color: #6c7086; font-size: 10px; }
 .poe-stat-on { color: #cdd6f4; font-size: 13px; }
 .poe-stat-off { color: #6c7086; font-size: 13px; }
 .poe-pad-focus { background: rgba(180,190,254,0.10); border-radius: 10px;
@@ -192,12 +194,15 @@ def build_card_widget(card: dict) -> Gtk.Widget:
     for group_label, lines in card.get("groups", []):
         box.append(_label(_esc(group_label.upper()), "poe-label", wrap=False))
         for line in lines:
-            tier = line.get("tier")
-            suffix = f' <span alpha="45%">(T{int(tier)})</span>' if tier else ""
-            lbl = _label(f"{_esc(line['text'])}{suffix}", "poe-mod")
+            row = Gtk.Box(spacing=8)
+            lbl = _label(_esc(line["text"]), "poe-mod")
             lbl.set_max_width_chars(46)
             lbl.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-            box.append(lbl)
+            lbl.set_hexpand(True)
+            row.append(lbl)
+            if line.get("tier"):
+                row.append(_label(_esc(line["tier"]), "poe-tier", wrap=False))
+            box.append(row)
     return box
 
 
@@ -335,7 +340,7 @@ class OverlayPanel:
 
         self._card_slot = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         # minimum card width — 350px first test; natural sizing still grows beyond
-        self._card_slot.set_size_request(350, -1)
+        self._card_slot.set_size_request(390, -1)
         # Card column takes its natural width; listings flex on the right.
         self._header = Gtk.Box(spacing=6)  # currency view summary strip only
         self._list = Gtk.ListBox()
@@ -818,17 +823,7 @@ class OverlayPanel:
         for group_label, rows in views.stat_groups(result):
             box.append(_label(_esc(group_label.upper()), "poe-label", wrap=False))
             for r in rows:
-                box.append(self._filter_row(r))
-
-        # Non-scalable / item-specific lines (parsed mods with no matching stat
-        # filter, e.g. evasion affixes the pipeline folds into the base total).
-        # Display-only: dim, no entry box, no toggle gesture — they cannot be
-        # searched, so they're shown purely for context under an "ITEM" label.
-        unsearchable = views.unsearchable_lines(result)
-        if unsearchable:
-            box.append(_label("ITEM", "poe-label", wrap=False))
-            for line in unsearchable:
-                box.append(_label(_esc(line["text"]), "poe-stat-off"))
+                box.append(self._info_row(r) if r.get("display_only") else self._filter_row(r))
 
         # Search button + busy spinner row
         btn_row = Gtk.Box(spacing=8, orientation=Gtk.Orientation.HORIZONTAL)
@@ -898,6 +893,24 @@ class OverlayPanel:
         except GLib.Error as e:
             self.show_error(f"could not open browser: {e.message}")
 
+    def _info_row(self, r: dict) -> Gtk.Widget:
+        """A mod the searcher has no filter for (local weapon damage and
+        speed count through the DPS/APS properties): shown, not toggleable."""
+        row = Gtk.Box(spacing=10)
+        row.add_css_class("poe-frow")
+        row.set_tooltip_text("Counted in the item's DPS / attack speed filters")
+        pad = Gtk.Box()
+        pad.set_size_request(32, -1)  # line up with the switches above
+        row.append(pad)
+        text = _label(_esc(r["label"]), "poe-stat-off")
+        text.set_max_width_chars(46)
+        text.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        text.set_hexpand(True)
+        row.append(text)
+        if r.get("tier"):
+            row.append(_label(_esc(r["tier"]), "poe-tier-dim", wrap=False))
+        return row
+
     def _filter_row(self, r: dict) -> Gtk.Widget:
         """Editable+toggleable filter row, shared by stats and props.
 
@@ -933,6 +946,10 @@ class OverlayPanel:
         text.set_text(r.get("label") or r["text"])  # plain text, no markup
         text.add_css_class(css)
         row.append(text)
+        if r.get("tier"):
+            tier = _label(_esc(r["tier"]), "poe-tier", wrap=False)
+            tier.set_valign(Gtk.Align.CENTER)
+            row.append(tier)
 
         # Roll-less stats (value is None) have no number to filter on, so they get
         # a fixed-width placeholder instead of a dead, useless min-Entry.
