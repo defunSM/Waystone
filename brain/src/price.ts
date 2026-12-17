@@ -165,7 +165,9 @@ function collectProps(preset: any): PropRow[] {
   if (corrupted) {
     props.push({
       key: "corrupted",
-      text: "Corrupted",
+      // The switch means "match this item's corruption state": on a clean
+      // item that's "only non-corrupted listings", so say that.
+      text: corrupted.value === false ? "Not corrupted" : "Corrupted",
       value: null,
       min: null,
       enabled:

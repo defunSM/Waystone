@@ -379,6 +379,13 @@ it("surfaces corrupted as a toggle-only prop and the override reaches the query 
   expect(JSON.stringify(base.query)).not.toContain('"corrupted"');
   expect(JSON.stringify(base.query)).toContain('"twice_corrupted":{"option":"false"}');
 
+  // A clean item's switch reads "Not corrupted" (on = exclude corrupted).
+  const clean = await buildQueryAndStats(gloves, "L");
+  const cc = clean.props.find((p: any) => p.key === "corrupted");
+  expect(cc.text).toBe("Not corrupted");
+  expect(cc.enabled).toBe(true);
+  expect(JSON.stringify(clean.query)).toContain('"corrupted":{"option":"false"}');
+
   // Enabling the toggle requires the corrupted state exactly (exact:true), so
   // the query body gains misc_filters corrupted.option = "true".
   const on = await buildQueryAndStats(corruptedGloves, "L", [
