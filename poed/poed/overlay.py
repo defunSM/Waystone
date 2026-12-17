@@ -121,6 +121,14 @@ scale value { color: #b4befe; font-family: "JetBrains Mono", monospace; font-siz
 .poe-th { color: #9399b2; font-size: 12px; font-weight: 600; }
 .poe-cur-num { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 16px; }
 .poe-cur-dim { color: #a6adc8; font-size: 13px; }
+.poe-pill { background: rgba(205,214,244,0.06); border: 1px solid rgba(205,214,244,0.12);
+  border-radius: 999px; padding: 3px 12px; min-height: 0; box-shadow: none; }
+.poe-pill:hover { background: rgba(205,214,244,0.10); }
+.poe-pill-text { color: #cdd6f4; font-size: 13px; }
+.poe-dot-ok { color: #a6e3a1; font-size: 9px; }
+button.poe-league-item { background: transparent; border: none; box-shadow: none; color: #cdd6f4;
+  padding: 6px 12px; border-radius: 8px; }
+button.poe-league-item:hover { background: rgba(205,214,244,0.08); }
 .poe-cur-th { color: #9399b2; font-size: 12px; font-weight: 600; }
 .poe-stat { background: rgba(17,17,27,0.45); border: 1px solid rgba(205,214,244,0.06); border-radius: 12px; padding: 12px 14px; }
 .poe-stat-val { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 15px; font-weight: 600; }
@@ -341,7 +349,8 @@ class OverlayPanel:
         self._overrides: dict[int, dict] = {}        # stat overrides, keyed by id -> {"i": id, ...}
         self._prop_overrides: dict[str, dict] = {}   # prop overrides, keyed by key -> {"p": key, ...}
         self._loginbox = None
-        self._leaguebox = None
+        self._league_names: list[str] = []
+        self.on_league_change = None  # set by the app: league picked in the title bar
         self._requery_id = 0
         self._popovers: list = []
         self._active_pop = None
@@ -463,14 +472,63 @@ class OverlayPanel:
     def _title_bar(self) -> Gtk.Widget:
         bar = draggable.make_drag_handle(self._win, self._get_pos, self._save_pos)
         bar.set_spacing(10)
-        title = _label("Waystone", "poe-title", wrap=False)
-        title.set_hexpand(True)
-        bar.append(title)
+        bar.append(_label("Waystone", "poe-title", wrap=False))
+        bar.append(self._league_pill())
+        bar.append(Gtk.Box(hexpand=True))
         close = Gtk.Button(icon_name="window-close-symbolic", tooltip_text="Close (Esc / B)")
         close.add_css_class("poe-icon-btn")
         close.connect("clicked", lambda _b: self.hide())
         bar.append(close)
         return bar
+
+    def _league_pill(self) -> Gtk.Widget:
+        """Current league; click opens the roster. A plain Button + Popover
+        (not DropDown/MenuButton): those want a keyboard grab, which this
+        KeyboardMode.NONE layer surface can't give."""
+        btn = Gtk.Button(tooltip_text="Change league", valign=Gtk.Align.CENTER)
+        btn.add_css_class("poe-pill")
+        row = Gtk.Box(spacing=8)
+        row.append(_label("●", "poe-dot-ok", wrap=False))
+        self._league_label = _label(_esc(self._cfg.get("league", "")), "poe-pill-text", wrap=False)
+        row.append(self._league_label)
+        row.append(Gtk.Image(icon_name="pan-down-symbolic"))
+        btn.set_child(row)
+        self._league_pop = Gtk.Popover()
+        self._league_pop.set_autohide(False)
+        self._league_pop.set_has_arrow(False)
+        self._league_pop.set_parent(btn)
+        self._league_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        self._league_pop.set_child(self._league_list)
+        btn.connect("clicked", lambda _b: self._league_pop.popdown()
+                    if self._league_pop.get_visible() else self._league_pop.popup())
+        self._fill_leagues()
+        return btn
+
+    def _fill_leagues(self) -> None:
+        cur = self._cfg.get("league", "")
+        names = self._league_names if cur in self._league_names else [cur, *self._league_names]
+        self._league_label.set_text(cur)
+        while (c := self._league_list.get_first_child()) is not None:
+            self._league_list.remove(c)
+        for name in names:
+            b = Gtk.Button(label=("● " if name == cur else "   ") + name)
+            b.add_css_class("poe-league-item")
+            b.get_child().set_xalign(0.0)
+            b.connect("clicked", lambda _b, n=name: self._pick_league(n))
+            self._league_list.append(b)
+
+    def _pick_league(self, name: str) -> None:
+        self._league_pop.popdown()
+        if name == self._cfg.get("league"):
+            return
+        if self.on_league_change is not None:
+            self.on_league_change(name)  # saves cfg["league"] and re-prices
+        self._fill_leagues()
+
+    def set_leagues(self, names: list[str]) -> None:
+        """Full roster from the brain; until then only the configured league."""
+        self._league_names = list(names)
+        self._fill_leagues()
 
     def _footer(self) -> Gtk.Widget:
         row = Gtk.Box(spacing=12)
@@ -908,10 +966,6 @@ class OverlayPanel:
         """Bind a LoginBox so it shows/hides with the panel."""
         self._loginbox = box
 
-    def attach_leaguebox(self, box) -> None:
-        """Bind a LeagueBox so it shows/hides with the panel."""
-        self._leaguebox = box
-
     def show_loading(self) -> None:
         self._nav_i = 0
         self._pad_active = False
@@ -1347,8 +1401,7 @@ class OverlayPanel:
         self._win.set_default_size(1, 1)
         if self._loginbox is not None:
             self._loginbox.set_visible(False)
-        if self._leaguebox is not None:
-            self._leaguebox.set_visible(False)
+        self._league_pop.popdown()
         # Release keyboard so the game regains input the moment the panel hides.
         LayerShell.set_keyboard_mode(self._win, LayerShell.KeyboardMode.NONE)
         if self._on_visibility is not None:
@@ -1381,8 +1434,6 @@ class OverlayPanel:
         draggable.set_position(self._win, *self._pos)
         if self._loginbox is not None:
             self._loginbox.set_visible(True)
-        if self._leaguebox is not None:
-            self._leaguebox.set_visible(True)
         if self._on_visibility is not None:
             self._on_visibility(True)
         # The content was just rebuilt; its natural size isn't known until the

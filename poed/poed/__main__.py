@@ -34,7 +34,6 @@ from poed.brain import Brain
 from poed import draggable
 from poed import uniquescan
 from poed import gamepad, niri
-from poed.leaguebox import LeagueBox
 from poed.loginbox import LoginBox
 from poed.loginstate import LoginState
 from poed.overlay import OverlayPanel
@@ -53,7 +52,6 @@ class App:
         self.login_state = login_state
         self.panel = None
         self.loginbox = None
-        self.leaguebox = None
         self.badges = None
         self.in_flight = False
         self.last_clipboard = None
@@ -370,12 +368,7 @@ class App:
         # Restore last session's login if the flag is set (resolves a fresh
         # POESESSID live; the value itself is never persisted).
         self.resume_login()
-        leaguebox = LeagueBox(
-            application, self.cfg["league"], self.on_league_changed,
-            positions=self.positions, game_class=self.cfg["game_window_class"],
-        )
-        self.leaguebox = leaguebox
-        self.panel.attach_leaguebox(leaguebox)
+        self.panel.on_league_change = self.on_league_changed
         self.badges = BadgeLayer(application)
 
         def fetch_leagues():
@@ -388,7 +381,7 @@ class App:
                 _LOG.warning("league roster unavailable: %s", e)
                 return
             _LOG.info("league roster: %s", ", ".join(names))
-            GLib.idle_add(leaguebox.set_leagues, names, self.cfg["league"])
+            GLib.idle_add(self.panel.set_leagues, names)
 
         threading.Thread(target=fetch_leagues, daemon=True).start()
 

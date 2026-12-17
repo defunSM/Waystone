@@ -89,7 +89,7 @@ Run the daemon:
 cd poed && python -m poed
 ```
 
-On first run a commented config is written to `~/.config/waystone/config.toml` with all defaults — edit it to set your league, account name, or an optional `poesessid` session cookie, then restart.
+On first run a commented config is written to `~/.config/waystone/config.toml` with all defaults — edit it to set your account name, or an optional `poesessid` session cookie, then restart. The league can also be changed from the pill next to the panel title; the pick is saved to the config.
 
 ## Testing
 
