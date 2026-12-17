@@ -570,3 +570,23 @@ it("toggling corrupted off on a non-corrupted item drops the constraint", async 
   expect(off.props.find((p: any) => p.key === "corrupted").enabled).toBe(false);
   expect(JSON.stringify(off.query)).not.toContain("corrupted");
 });
+
+it("keeps local weapon mods as toggleable stats, off by default", async () => {
+  // EE2's weaponProps folds local damage/speed mods into DPS/APS and deletes
+  // their own filters; we keep them so a specific affix can be searched.
+  const { buildQueryAndStats } = await import("../src/price");
+  const text = readFileSync(
+    new URL("./fixtures/rare-crossbow-hyphen.txt", import.meta.url),
+    "utf8",
+  );
+  const base = await buildQueryAndStats(text, "L");
+  const cold = base.stats.findIndex((s: any) => s.text === "Adds # to # Cold Damage");
+  expect(cold).toBeGreaterThanOrEqual(0);
+  expect(base.stats[cold].enabled).toBe(false);
+  expect(base.stats[cold].generation).toBe("prefix");
+  const offStats = JSON.stringify((base.query as any).query.stats);
+
+  const on = await buildQueryAndStats(text, "L", [{ i: cold, enabled: true }]);
+  expect(on.stats[cold].enabled).toBe(true);
+  expect(JSON.stringify((on.query as any).query.stats)).not.toBe(offStats);
+});

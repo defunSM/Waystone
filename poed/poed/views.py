@@ -253,7 +253,7 @@ def stat_groups(result: dict) -> list[tuple[str, list[dict]]]:
     """
     # Accumulate rows per label, preserving first-seen insertion order for extras.
     buckets: dict[str, list[dict]] = {}
-    tiers = _mod_tiers(result)
+    own = _mod_lines(result)
     for row in stat_rows(result):
         if row["tag"] == "property":
             continue  # property stats live in prop_rows, not here
@@ -268,7 +268,12 @@ def stat_groups(result: dict) -> list[tuple[str, list[dict]]]:
                 label = "Suffixes"
             elif gen == "corrupted":
                 label = "Corruption"  # Corruption Enhancement = corrupted implicit
-        row["tier"] = tiers.get(_norm_mod(row["text"]))
+        line = own.get(_norm_mod(row["text"]))
+        row["tier"] = tier_label(line.get("tier")) if line else None
+        if line and line.get("text"):
+            # Real roll text: the template label puts one averaged value in
+            # every #, so "Adds 10 to 18" would read "Adds 14 to 14".
+            row["label"] = line["text"]
         buckets.setdefault(label, []).append(row)
     # Mods with no stat filter (local weapon damage/speed: the searcher
     # covers them through the DPS and APS properties) stay in their own
@@ -394,14 +399,12 @@ def tier_label(tier) -> str | None:
     return re.sub(r"\b[PS](\d+)", r"T\1", str(tier))
 
 
-def _mod_tiers(result: dict) -> dict[str, str]:
-    """Normalized mod text -> tier label, from the parsed item's mods."""
-    out: dict[str, str] = {}
+def _mod_lines(result: dict) -> dict[str, dict]:
+    """Normalized mod text -> the parsed item's own line (real text, tier)."""
+    out: dict[str, dict] = {}
     for lines in ((result.get("item") or {}).get("mods") or {}).values():
         for line in lines or []:
-            t = tier_label(line.get("tier"))
-            if t:
-                out.setdefault(_norm_mod(line.get("text", "")), t)
+            out.setdefault(_norm_mod(line.get("text", "")), line)
     return out
 
 

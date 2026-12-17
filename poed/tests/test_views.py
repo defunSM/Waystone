@@ -824,3 +824,13 @@ def test_listing_tiers_split_prefixes_suffixes():
     assert groups["Prefixes"] == [{"text": "Adds 10 to 20 Physical Damage", "tier": "T2"}]
     assert groups["Suffixes"] == [{"text": "+30 to Strength", "tier": "T1"}]
     assert groups["Mods"] == [{"text": "Hybrid", "tier": "T1 + T3"}]
+
+
+def test_stat_label_uses_items_own_text_for_ranges():
+    result = {
+        "item": {"mods": {"prefix": [{"text": "Adds 10 to 18 Cold Damage", "tier": 8}]}},
+        "stats": [{"id": 0, "text": "Adds # to # Cold Damage", "value": 14, "enabled": False,
+                   "tag": "explicit", "generation": "prefix"}],
+    }
+    (row,) = dict(stat_groups(result))["Prefixes"]
+    assert (row["label"], row["tier"]) == ("Adds 10 to 18 Cold Damage", "T8")
