@@ -440,10 +440,34 @@ class OverlayPanel:
             return
         self._nav_i = max(0, min(self._nav_i, len(self._nav) - 1))
         for i, n in enumerate(self._nav):
-            if self._pad_active and i == self._nav_i:
+            on = self._pad_active and i == self._nav_i
+            if on:
                 n["widget"].add_css_class("poe-pad-focus")
             else:
                 n["widget"].remove_css_class("poe-pad-focus")
+            pop = n.get("pop")
+            if pop is not None:
+                if on:
+                    if self._active_pop is not None and self._active_pop is not pop:
+                        self._active_pop.popdown()
+                    self._active_pop = pop
+                    pop.popup()
+                elif self._active_pop is pop:
+                    pop.popdown()
+                    self._active_pop = None
+            if on and n.get("scroll"):
+                self._scroll_into_view(n["widget"])
+
+    def _scroll_into_view(self, widget) -> None:
+        ok, b = widget.compute_bounds(self._list)
+        if not ok:
+            return
+        adj = self._scroll.get_vadjustment()
+        top, bottom = b.get_y(), b.get_y() + b.get_height()
+        if top < adj.get_value():
+            adj.set_value(top)
+        elif bottom > adj.get_value() + adj.get_page_size():
+            adj.set_value(bottom - adj.get_page_size())
 
     def _pad_current(self) -> dict | None:
         self._pad_active = True
@@ -758,6 +782,16 @@ class OverlayPanel:
             motion.connect("enter", _on_enter)
             motion.connect("leave", _on_leave)
             row.add_controller(motion)
+        # Controller: listings come after Trade site; selecting one shows
+        # its item card, A toggles the card.
+        pop_ref = self._popovers[-1] if r.get("display_item") else None
+
+        def _toggle_card():
+            if pop_ref is not None:
+                (pop_ref.popdown if pop_ref.get_visible() else pop_ref.popup)()
+
+        self._nav.append({"widget": row, "activate": _toggle_card,
+                          "pop": pop_ref, "scroll": True})
         return row
 
     # -- public API (GLib main thread only) --------------------------------

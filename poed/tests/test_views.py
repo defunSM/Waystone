@@ -834,3 +834,8 @@ def test_stat_label_uses_items_own_text_for_ranges():
     }
     (row,) = dict(stat_groups(result))["Prefixes"]
     assert (row["label"], row["tier"]) == ("Adds 10 to 18 Cold Damage", "T8")
+
+
+def test_display_item_level_label_translated():
+    card = display_item_card({"itemProps": [{"text": "item.item_level", "value": 29}]})
+    assert card["props"] == [{"text": "Item Level", "value": 29}]

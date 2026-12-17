@@ -165,7 +165,9 @@ def display_item_card(display_item: dict) -> dict:
             groups.append((lbl, [{k: v for k, v in l.items() if k != "_raw"} for l in ls]))
     title = display_item.get("title") or []
     props = [
-        {"text": l.get("text", ""), "value": l.get("value", "")}
+        # EE2 leaves this one as its i18n key.
+        {"text": "Item Level" if l.get("text") == "item.item_level" else l.get("text", ""),
+         "value": l.get("value", "")}
         for l in (display_item.get("itemProps") or [])
         if l.get("text")
     ]
@@ -474,7 +476,7 @@ def keybind_rows(cfg: dict) -> list[tuple[str, str]]:
         ("Drag ⠿⠿⠿ strip", "Move panel"),
         ("Drag ◢ corner", "Resize panel"),
         ("Drag middle divider", "Widen / narrow item column"),
-        ("D-pad / stick ↑ ↓", "Controller: select mod / button"),
+        ("D-pad / stick ↑ ↓", "Controller: select mod / button / listing"),
         ("D-pad / stick ← →", "Controller: lower / raise minimum"),
         ("A", "Controller: toggle mod / press button"),
         ("X  /  Y", "Controller: Search / Trade site"),
