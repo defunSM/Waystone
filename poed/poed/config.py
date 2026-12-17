@@ -6,10 +6,10 @@ import tomllib
 _LOG = logging.getLogger("waystone.config")
 
 DEFAULTS = {
-    "league": "Runes of Aldur",  # verified current league
+    "league": "Conquerors of Wraeclast",  # current league (PoE2 1.0)
     "account_name": "",
     "hotkey_price": "ALT+z",       # Ctrl+D's pass-through habits collided with game keys; Alt+Z is free
-    "game_window_class": "steam_app_2694490",  # PoE2 under Proton; verify with hyprctl
+    "game_window_class": "steam_app_2694490",  # PoE2 under Proton; verify with: niri msg focused-window
     "poesessid": "",  # paste from browser devtools (Cookie POESESSID). Grants
                       # account access — keep config.toml private (chmod 600).
     "unique_min_exalted": 1.0,  # unique-scan: highlight items worth >= this (exalted)
@@ -21,6 +21,7 @@ DEFAULTS = {
         # Erasure 843ex" (the true item rounded just under the filter).
         # With the coarse-to-fine pyramid, full-corpus scans run ~1.2s, so
         # the filter buys ~0.6s for that risk. 0 = off (recommended).
+    "ui_scale": 1.0,  # overlay text size multiplier (panel Settings slider)
 }
 
 
@@ -39,7 +40,7 @@ account_name = "{account_name}"
 # Price-check hotkey. Unique-scan is ALT+x.
 hotkey_price = "{hotkey_price}"
 
-# Hyprland window class of the game (verify with: hyprctl activewindow).
+# niri app_id of the game (verify with: niri msg focused-window).
 game_window_class = "{game_window_class}"
 
 # Optional session cookie (browser devtools -> Cookie POESESSID).
@@ -52,6 +53,9 @@ unique_min_exalted = {unique_min_exalted}
 # Unique-scan: skip items worth < this (exalted) for faster scans, at a
 # measured misidentification risk. 0 = off (recommended).
 unique_scan_min_price = {unique_scan_min_price}
+
+# Overlay text size multiplier; the panel's Settings slider writes this.
+ui_scale = {ui_scale}
 """
 
 
@@ -72,23 +76,34 @@ def default_path() -> pathlib.Path:
     return base / "waystone/config.toml"
 
 
-def save_league(p: pathlib.Path | None, league: str) -> None:
-    """Persist the league dropdown choice: surgical line replace so user
-    comments and the rest of the file survive."""
+def _save_line(p: pathlib.Path | None, key: str, toml_value: str) -> None:
+    """Persist one `key = value` line: surgical replace so user comments and
+    the rest of the file survive; appended when the key is missing."""
     if p is None:
         p = default_path()
     if not p.exists():
         load(p)  # writes the template
     lines = p.read_text().splitlines(keepends=True)
-    league_toml = 'league = "%s"' % league.replace("\\", "\\\\").replace('"', '\\"')
+    new = f"{key} = {toml_value}"
     for i, line in enumerate(lines):
-        m = re.match(r'(\s*league\s*=\s*"[^"]*")(.*\n?)', line)
+        m = re.match(rf"(\s*{key}\s*=\s*(?:\"[^\"]*\"|[^#\s]+))(.*\n?)", line)
         if m:
-            lines[i] = league_toml + m.group(2)
+            lines[i] = new + m.group(2)
             break
     else:
-        lines.append(league_toml + "\n")
+        if lines and not lines[-1].endswith("\n"):
+            lines[-1] += "\n"
+        lines.append(new + "\n")
     p.write_text("".join(lines))
+
+
+def save_league(p: pathlib.Path | None, league: str) -> None:
+    """Persist the league dropdown choice."""
+    _save_line(p, "league", '"%s"' % league.replace("\\", "\\\\").replace('"', '\\"'))
+
+
+def save_ui_scale(p: pathlib.Path | None, scale: float) -> None:
+    _save_line(p, "ui_scale", repr(round(float(scale), 2)))
 
 
 def load(p: pathlib.Path | None = None) -> dict:

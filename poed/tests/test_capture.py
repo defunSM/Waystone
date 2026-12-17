@@ -9,14 +9,14 @@ from poed.capture import grab_item_text, is_game_focused, _inject_copy
 ITEM = "Item Class: Wands\nRarity: Magic\nVolatile Wand of the Apt\n"
 
 
-def test_guard_parses_hyprctl_json():
-    fake = '{"class": "steam_app_2694490", "title": "Path of Exile 2"}'
-    assert is_game_focused("steam_app_2694490", _raw=fake)
-    assert not is_game_focused("steam_app_2694490", _raw='{"class": "firefox"}')
+def test_guard_matches_niri_app_id():
+    assert is_game_focused("steam_app_2694490", _app_id="steam_app_2694490")
+    assert not is_game_focused("steam_app_2694490", _app_id="firefox")
 
 
-def test_guard_handles_garbage_json():
-    assert not is_game_focused("steam_app_2694490", _raw="not json")
+def test_guard_handles_no_focused_window(monkeypatch):
+    monkeypatch.setattr(capture.niri, "focused_app_id", lambda: None)
+    assert not is_game_focused("steam_app_2694490")
 
 
 # ---------------------------------------------------------------------------
@@ -45,7 +45,7 @@ def test_inject_copy_returns_false_on_nonzero_rc(monkeypatch):
 
 
 def test_inject_copy_returns_false_on_os_error(monkeypatch):
-    """OSError (xdotool not found) → _inject_copy returns False."""
+    """OSError (ydotool not found) → _inject_copy returns False."""
     def _raise(*a, **kw):
         raise OSError("not found")
     monkeypatch.setattr(subprocess, "run", _raise)
@@ -121,17 +121,18 @@ def test_grab_not_focused_returns_none(monkeypatch):
     assert grab_item_text("steam_app_2694490") is None
 
 
-def test_inject_copy_uses_advanced_copy_chord(monkeypatch):
-    """Ctrl+Alt+C (advanced item text) — plain Ctrl+C lacks the mod-info blocks
-    the parser needs for prefix/suffix/tier categorisation."""
+def test_inject_copy_uses_uinput_keycodes(monkeypatch):
+    """wtype's virtual keyboard arrives garbled through xwayland-satellite
+    (Ctrl+Alt+C showed up as Escape, 2026-12-17); ydotool's uinput keycodes
+    arrive intact. Pin the evdev sequence: LCTRL(29) LALT(56) C(46)."""
     seen = {}
 
-    def fake_run(cmd, **kw):
-        seen["cmd"] = cmd
+    def fake_run(argv, **kw):
+        seen["argv"] = argv
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    _inject_copy()
-    joined = " ".join(seen["cmd"])
-    assert "alt" in joined
-    assert "ctrl" in joined
+    assert _inject_copy() is True
+    argv = seen["argv"]
+    assert argv[:2] == ["ydotool", "key"]
+    assert argv[-6:] == ["29:1", "56:1", "46:1", "46:0", "56:0", "29:0"]

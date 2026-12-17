@@ -102,3 +102,21 @@ def test_load_invalid_toml_exits(tmp_path):
 
     with pytest.raises(SystemExit):
         config.load(p)
+
+
+def test_save_ui_scale_replaces_line_keeps_comments(tmp_path):
+    p = tmp_path / "config.toml"
+    config.load(p)  # template, ui_scale = 1.0
+    config.save_ui_scale(p, 1.25)
+    text = p.read_text()
+    assert "ui_scale = 1.25\n" in text
+    assert "# " in text  # comments survive
+    assert config.load(p)["ui_scale"] == 1.25
+
+
+def test_save_ui_scale_appends_when_missing(tmp_path):
+    p = tmp_path / "config.toml"
+    p.write_text('league = "Standard"\n')
+    config.save_ui_scale(p, 0.9)
+    assert config.load(p)["ui_scale"] == 0.9
+    assert config.load(p)["league"] == "Standard"

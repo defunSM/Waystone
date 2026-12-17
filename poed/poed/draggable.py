@@ -5,24 +5,18 @@ TOP+LEFT and treat its TOP/LEFT margins as (y, x). A grab-handle strip with a
 Gtk.GestureDrag drives those margins live, then reports the final position so
 callers can persist it.
 
-Crucially, the drag position comes from the COMPOSITOR's absolute cursor
-(`hyprctl cursorpos`), not the panel's own coordinate frame. Reading the
-surface frame (GestureDrag offset OR get_point) is cursed: set_margin is async,
-so the surface frame lags the actual commit, and any position formula with a
-surface-frame term feeds that lag back in — halving speed (offset) or jumping
-at speed (get_point). hyprctl cursorpos is frame-INDEPENDENT (global layout
-coords, unaffected by our pending margin commits), so
-    margin = cursor_global - output_origin - grab_local
-has no surface term and therefore no feedback.
+ponytail: niri has no cursor-position IPC, so drag reads the gesture offset.
+Margin commits are async, which makes the panel trail the pointer (about half
+speed). If that gets annoying, the fix is a global-coordinate source: on
+Hyprland, `hyprctl cursorpos` (see upstream waystone).
 """
-import json
-import subprocess
-
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gtk, Gdk, GLib, Gtk4LayerShell as LayerShell  # noqa: E402
+
+from poed import niri  # noqa: E402
 
 
 def monitor_geometry() -> tuple[int, int]:
@@ -51,137 +45,21 @@ def monitor_geometry() -> tuple[int, int]:
     return (1920, 1080)
 
 
-def _parse_cursorpos(raw: str) -> tuple[int, int] | None:
-    """Parse `hyprctl cursorpos` output ("x, y", e.g. "2314, 880"); None on garbage."""
-    parts = raw.strip().split(",")
-    if len(parts) != 2:
-        return None
-    try:
-        return int(parts[0].strip()), int(parts[1].strip())
-    except ValueError:
-        return None
-
-
-def cursor_pos() -> tuple[int, int] | None:
-    """Compositor's absolute cursor in global layout coords, or None on failure."""
-    try:
-        out = subprocess.run(
-            ["hyprctl", "cursorpos"],
-            capture_output=True,
-            text=True,
-            timeout=0.5,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return _parse_cursorpos(out.stdout)
-
-
-def monitor_origin_at(gx: int, gy: int) -> tuple[int, int]:
-    """Top-left (x, y) of the monitor whose rect contains global point (gx, gy).
-
-    Fallback (0, 0) on failure or no containing monitor.
-    """
-    try:
-        out = subprocess.run(
-            ["hyprctl", "monitors", "-j"],
-            capture_output=True,
-            text=True,
-            timeout=0.5,
-        )
-        for mon in json.loads(out.stdout):
-            mx, my = mon["x"], mon["y"]
-            if mx <= gx < mx + mon["width"] and my <= gy < my + mon["height"]:
-                return mx, my
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
-        pass
-    return (0, 0)
-
-
-def _monitors_json(raw: str) -> list[dict]:
-    """Parse `hyprctl monitors -j` into {id,x,y,width,height,name} dicts; []
-    on garbage."""
-    try:
-        data = json.loads(raw)
-    except (ValueError, TypeError):
-        return []
-    if not isinstance(data, list):
-        return []
-    return [
-        {
-            "id": m.get("id"), "x": m.get("x"), "y": m.get("y"),
-            "width": m.get("width"), "height": m.get("height"),
-            "name": m.get("name"),
-        }
-        for m in data if isinstance(m, dict)
-    ]
-
-
-def _monitor_by_id(mons: list[dict], mid) -> dict | None:
-    """Monitor dict whose id == mid from a _monitors_json list; None when absent."""
-    if mid is None:
-        return None
-    for m in mons:
-        if m.get("id") == mid:
-            return m
-    return None
-
-
-def _game_window_mid(raw_active: str, raw_clients: str, game_class: str) -> int | None:
-    """Monitor id of a game window from raw hyprctl json.
-
-    Prefers the focused window when its class matches the game (price-check
-    demands game focus anyway), else the first matching game client (unique-
-    scan screenshots without focus). None when nothing matches.
-    """
-    try:
-        active = json.loads(raw_active)
-    except (ValueError, TypeError):
-        active = None
-    if isinstance(active, dict) and active.get("class") == game_class:
-        mid = active.get("monitor")
-        if mid is not None:
-            return mid
-    try:
-        clients = json.loads(raw_clients)
-    except (ValueError, TypeError):
-        clients = None
-    if isinstance(clients, list):
-        for c in clients:
-            if isinstance(c, dict) and c.get("class") == game_class:
-                return c.get("monitor")
-    return None
-
-
 def game_window_monitor(game_class: str) -> dict | None:
-    """Compositor monitor {name,x,y,width,height} showing a game window.
+    """Compositor output {name,x,y,width,height} showing a game window.
 
     The overlay chases this monitor so the panel renders on the same screen as
     the game instead of gtk-layer-shell's default one. None on any failure,
     letting callers keep their previous (union/default) placement.
     """
-    try:
-        raw_active = subprocess.run(
-            ["hyprctl", "activewindow", "-j"],
-            capture_output=True, text=True, timeout=0.5,
-        ).stdout
-        raw_clients = subprocess.run(
-            ["hyprctl", "clients", "-j"],
-            capture_output=True, text=True, timeout=0.5,
-        ).stdout
-        raw_mons = subprocess.run(
-            ["hyprctl", "monitors", "-j"],
-            capture_output=True, text=True, timeout=0.5,
-        ).stdout
-    except (OSError, subprocess.SubprocessError):
+    name = niri.game_output(game_class)
+    if name is None:
         return None
-    mid = _game_window_mid(raw_active, raw_clients, game_class)
-    if mid is None:
-        return None
-    return _monitor_by_id(_monitors_json(raw_mons), mid)
+    return next((o for o in niri.outputs() if o["name"] == name), {"name": name})
 
 
 def gdk_monitor_by_name(name: str) -> Gdk.Monitor | None:
-    """Gdk monitor whose connector matches `name` (a Hyprland monitor name);
+    """Gdk monitor whose connector matches `name` (a niri output name);
     None when headless (tests) or the name isn't on this display."""
     display = Gdk.Display.get_default()
     if display is None:
@@ -261,49 +139,26 @@ def make_drag_handle(win, get_xy, on_moved) -> Gtk.Widget:
 
     drag = Gtk.GestureDrag()
     live = {
-        "x": 0, "y": 0, "ox": 0, "oy": 0, "gx": 0.0, "gy": 0.0,
+        "x": 0, "y": 0, "x0": 0, "y0": 0,
         # Captured once at drag-begin: monitor union + window size are
-        # invariant for the duration of a drag, and a hyprctl/GDK walk per
-        # motion event is pure overhead.
+        # invariant for the duration of a drag.
         "mon": (1920, 1080), "wh": (0, 0),
-        # Last cursor poll, GLib monotonic µs — throttles the per-motion
-        # `hyprctl cursorpos` subprocess to at most one per 10ms.
+        # Last update, GLib monotonic µs — caps margin commits at ~100/s.
         "last_poll": 0,
     }
 
-    def on_begin(_g, sx, sy):
-        live["x"], live["y"] = get_xy()      # committed margin (for fallback + final)
-        live["gx"], live["gy"] = sx, sy      # grab point in panel-local coords
+    def on_begin(_g, _sx, _sy):
+        live["x0"], live["y0"] = live["x"], live["y"] = get_xy()
         live["mon"] = monitor_geometry()
         live["wh"] = (win.get_width(), win.get_height())
         live["last_poll"] = 0
-        c = cursor_pos()
-        if c is None:
-            live["ox"] = None                # no compositor cursor; will fall back
-            return
-        # output origin = top-left of the monitor the surface sits on (the one
-        # under the cursor at grab). margin is relative to that origin.
-        live["ox"], live["oy"] = monitor_origin_at(*c)
 
     def on_update(_g, off_x, off_y):
         now = GLib.get_monotonic_time()
-        if now - live["last_poll"] < 10_000:  # µs — cap polls at ~100/s
+        if now - live["last_poll"] < 10_000:
             return
         live["last_poll"] = now
-        if live["ox"] is None:
-            # Fallback: no hyprctl cursor — use the (laggy) offset so drag still
-            # half-works on non-Hypr compositors.
-            nx, ny = live["x"] + off_x, live["y"] + off_y
-        else:
-            c = cursor_pos()
-            if c is None:
-                return
-            # Absolute frame: panel's top-left should sit at cursor minus where
-            # on the panel we grabbed, expressed in the surface's output origin.
-            # No surface-frame term -> no feedback through the async margin
-            # commits that halved/jumped the offset & get_point approaches.
-            nx = c[0] - live["ox"] - live["gx"]
-            ny = c[1] - live["oy"] - live["gy"]
+        nx, ny = live["x0"] + off_x, live["y0"] + off_y
         mon_w, mon_h = live["mon"]
         w, h = live["wh"]
         if w > 0 and h > 0:

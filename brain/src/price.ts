@@ -11,7 +11,7 @@ import { isCurrency, currencyCheck } from "./currency";
 function tradeOpts(league: string) {
   return {
     league,
-    currency: undefined as string | undefined,
+    currency: null as string | null,
     // trade2 status filter. EE2's upstream default is "securable" (instant
     // buyout only), which returns ZERO results for items nobody lists with
     // buyout — verified 2026-06-11: Panther Idol had 0 securable vs 354
@@ -22,8 +22,6 @@ function tradeOpts(league: string) {
     searchStatRange: PRICE_CHECK_DEFAULTS.searchStatRange ?? 10,
     useEn: true,
     defaultAllSelected: PRICE_CHECK_DEFAULTS.defaultAllSelected ?? false,
-    autoFillEmptyAugmentSockets:
-      PRICE_CHECK_DEFAULTS.autoFillEmptyRuneSockets ?? false,
   };
 }
 
@@ -119,9 +117,14 @@ function applyOverrides(preset: any, visible: any[], overrides: Override[]) {
       // misc_filters corrupted.option on `value === false || exact`. There is
       // no `disabled` and the value isn't a searched min, so the toggle flips
       // `exact`: enabled -> require the item's corruption state exactly
-      // (exact:true); disabled -> leave it unconstrained (exact:false).
+      // (exact:true). Disabled sets our own `off` flag, and buildQueryAndStats
+      // drops the filter entirely: exact:false alone can't unconstrain a
+      // non-corrupted item, whose value:false always emits corrupted:false.
       if (o.p === "corrupted") {
-        if (o.enabled !== undefined) f.exact = o.enabled;
+        if (o.enabled !== undefined) {
+          f.exact = o.enabled;
+          f.off = !o.enabled;
+        }
         continue;
       }
       if (o.enabled !== undefined) f.disabled = !o.enabled;
@@ -157,7 +160,7 @@ function collectProps(preset: any): PropRow[] {
   // non-corrupted item is always constrained to non-corrupted; a corrupted item
   // is only constrained when the user toggles exact on).
   const corrupted = (preset.filters as any).corrupted as
-    | { value: boolean; exact?: boolean }
+    | { value: boolean; exact?: boolean; off?: boolean }
     | undefined;
   if (corrupted) {
     props.push({
@@ -165,7 +168,8 @@ function collectProps(preset: any): PropRow[] {
       text: "Corrupted",
       value: null,
       min: null,
-      enabled: corrupted.value === false || corrupted.exact === true,
+      enabled:
+        !corrupted.off && (corrupted.value === false || corrupted.exact === true),
     });
   }
 
@@ -272,7 +276,11 @@ async function buildQueryAndStatsFromItem(
   // Item-property filter rows, built after overrides so they reflect them.
   const props = collectProps(preset);
 
-  const query = createTradeRequest(preset.filters, statFilters, item);
+  // Toggled-off corrupted: search without the filter at all.
+  const filters = (preset.filters as any).corrupted?.off
+    ? { ...preset.filters, corrupted: undefined }
+    : preset.filters;
+  const query = createTradeRequest(filters, statFilters, item);
 
   const stats = visible.map((s, i) => ({
     id: i, // array index — stable key for iteration-4 toggle requery

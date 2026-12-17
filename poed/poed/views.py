@@ -390,3 +390,55 @@ def prop_rows(result: dict) -> list[dict]:
     if corrupted:
         rows = [r for r in rows if r["id"] != "p:corrupted"] + corrupted
     return rows
+
+
+def trade_url(result: dict, league: str) -> str:
+    """pathofexile.com trade2 page for a result: the exact search for a price
+    result (brain echoes trade2's search `id`), the bulk exchange for currency,
+    else the league's empty search page."""
+    from urllib.parse import quote
+    base = "https://www.pathofexile.com/trade2"
+    lg = quote(league, safe="")
+    if result.get("kind") == "currency":
+        return f"{base}/exchange/poe2/{lg}"
+    sid = result.get("id")
+    return f"{base}/search/poe2/{lg}/{quote(str(sid), safe='')}" if sid else f"{base}/search/poe2/{lg}"
+
+
+def keybind_rows(cfg: dict) -> list[tuple[str, str]]:
+    """(keys, action) pairs for the panel's Keybinds section."""
+    from poed.niri import niri_key
+    return [
+        (f"{niri_key(cfg['hotkey_price'])}  /  Share", "Price check hovered item"),
+        ("Alt+X", "Scan screen for uniques"),
+        ("Esc  /  B", "Close panel"),
+        ("Click mod text", "Toggle mod on/off in search"),
+        ("Number box", "Minimum value for that mod"),
+        ("Drag ⠿⠿⠿ strip", "Move panel"),
+        ("Drag ◢ corner", "Resize panel"),
+        ("D-pad ↑ ↓", "Controller: select mod / button"),
+        ("D-pad ← →", "Controller: lower / raise minimum"),
+        ("A", "Controller: toggle mod / press button"),
+        ("X  /  Y", "Controller: Search / Trade site"),
+    ]
+
+
+def scale_css(css: str, scale: float) -> str:
+    """Multiply every `font-size: Npx` in a stylesheet by scale (rounded)."""
+    if scale == 1.0:
+        return css
+    return re.sub(
+        r"font-size:\s*(\d+(?:\.\d+)?)px",
+        lambda m: f"font-size: {round(float(m.group(1)) * scale)}px",
+        css,
+    )
+
+
+def step_min(value, direction: int) -> float:
+    """Next mod minimum for a D-pad left/right press: steps of 1, or 10 from
+    100 up, landing on the step grid. A non-negative value stays >= 0."""
+    v = float(value or 0)
+    step = 10 if abs(v) >= 100 else 1
+    n = math.floor(v / step) + 1 if direction > 0 else math.ceil(v / step) - 1
+    out = n * step
+    return max(0, out) if v >= 0 else out

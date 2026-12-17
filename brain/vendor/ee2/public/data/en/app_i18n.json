@@ -86,6 +86,7 @@
     "info": "Item info",
     "corrupted": "Corrupted",
     "not_corrupted": "Not Corrupted",
+    "twice_corrupted": "Twice Corrupted",
     "mod_tier": "Tier: {0}",
     "mod_rank": "Rank: {0}",
     "mod_pseudo": "Pseudo",
@@ -112,8 +113,8 @@
     "rarity_magic": "Rarity: Magic",
     "map_revives": "Revives Available: {0}",
     "map_pack_size": "Monster Pack Size: +{0}%",
-    "map_magic_monsters": "Magic Monsters: +{0}%",
-    "map_rare_monsters": "Rare Monsters: +{0}%",
+    "map_magic_monsters": "Monster Effectiveness: +{0}%",
+    "map_rare_monsters": "Monster Rarity: +{0}%",
     "map_drop_chance": "Waystone Drop Chance: +{0}%",
     "map_item_rarity": "Item Rarity: +{0}%",
     "map_gold": "Gold Found: +{0}%",
@@ -121,7 +122,10 @@
     "ascendancy_points": "Points: {0}",
     "victorious": "Victorious",
     "cowardly": "Cowardly",
-    "deadly": "Deadly"
+    "deadly": "Deadly",
+    "wrong_language": "POE2 language doesn't match EE2",
+    "wrong_language_help": "POE2 is set to {0} but EE2 is currently set to {1}",
+    "duplicates": "Duplicates: {0}"
   },
   "item_category": {
     "prop": "Category: {0}",
@@ -153,6 +157,7 @@
     "weapon_twosword": "Two-Handed Sword",
     "weapon_wand": "Wand",
     "weapon_warstaff": "Warstaff",
+    "weapon_trap": "Trap",
     "jewel_cluster": "Cluster Jewel",
     "heistmission_blueprint": "Heist Blueprint",
     "heistmission_contract": "Heist Contract",
@@ -163,7 +168,7 @@
     "accessory_trinket": "Trinket",
     "sanctum_relic": "Sanctum Relic",
     "tincture": "Tincture",
-    "azmeri_charm": "Charm",
+    "flask_charm": "Charm",
     "weapon_crossbow": "Crossbow",
     "armour_focus": "Focus",
     "weapon_spear": "Spear",
@@ -198,6 +203,7 @@
     "hide_not_max_level": "Non max level granted skills rarely add value",
     "hide_for_map": "Most map modifiers have no value",
     "hide_revives": "Select only if not 0 and don't want to exalt it?",
+    "hide_total_all_res": "Only adds small value compared to total res, unless high roll",
     "tag_implicit": "implicit",
     "tag_fractured": "fractured",
     "tag_crafted": "crafted",
@@ -329,7 +335,7 @@
     "item_level": "iLvl",
     "rank": "Rank",
     "gem_level": "Level",
-    "gem_sockets": "Sockets",
+    "gem_sockets": "Gem Sockets",
     "quality": "Quality",
     "base_item": "Base item",
     "graph_7d": "Last 7 days",
@@ -343,7 +349,8 @@
     "fix_complex_query": "Disable \"Use pseudo mods\" in settings or log in with builtin browser",
     "likely_price_fixed": "Mostly non-standard currency: ",
     "filter_exalt_divine": "Filter by Exalt/Divine",
-    "highest_volume": "Highest volume:"
+    "highest_volume": "Highest volume:",
+    "added_augments": "Added Augment Cost:"
   },
   "settings": {
     "title": "Settings - Exiled Exchange 2",
@@ -390,7 +397,10 @@
     "tips_header": "Cycle Through All Tips:",
     "tip_number_header": "Tip #{0}",
     "read_client_log": "Allow reading of Client.txt file",
-    "client_log_explain": "Client.txt log file contains debugging info and chat logs. This is used to detect zone changes and player level ups."
+    "client_log_explain": "Client.txt log file contains debugging info and chat logs. This is used to detect zone changes and player level ups.",
+    "hide_overlay_on_blur": "Fully hide overlay when it loses focus instead of making it transparent.",
+    "hide_overlay_on_blur_hint": "This may gain performance improvements on some systems, but may induce flickering.",
+    "alpha_beta_coe": "Use beta.craftofexile.com"
   },
   "price_check": {
     "name": "Price check",
@@ -411,6 +421,7 @@
     "select_stock": "Always select \"Stock\" filter",
     "show_prediction": "Show price prediction",
     "remember_currency": "Remember the Buyout Currency filter",
+    "default_settings": "Search by default with the following settings:",
     "show_suggest_warning": "Price check wrong warning",
     "show_suggest_warning_none": "Disable",
     "show_suggest_warning_warn": "Show alert",
@@ -427,9 +438,13 @@
     "always_show_tier": "Always show tier",
     "remember_ratio": "Remember currency ratio",
     "remember_listing": "Remember listing type",
+    "remember_listing_note": "You probably don't want to enable listing type, here as an option just for people who know what they are doing.",
     "open_editor_above": "Open rune socket selector upwards",
     "core_currency": "Primary base currency:",
-    "show_volume": "Show Currency Exchange volume per hour:"
+    "show_volume": "Show Currency Exchange volume per hour:",
+    "warn_advanced": "Advanced settings",
+    "initial_delay": "Initial clipboard check delay",
+    "saved_augments": "Saved Augments, X to remove"
   },
   "poe2_new": {
     "beta_warning": "This is in BETA for POE2, things will not work always as expected.",
@@ -493,5 +508,16 @@
     "output_folder": "Output Folder",
     "output_file_help": "Some info text",
     "record_count": "Session Rolls:"
+  },
+  "item_editor": {
+    "save_type": "Save for: ",
+    "caster_weapon": "Caster Weapons",
+    "martial_weapon": "Martial Weapons",
+    "sceptre": "Sceptres",
+    "armour": "Armours",
+    "all": "Default",
+    "save": "Save",
+    "confirm": "Confirm",
+    "clear": "Clear Saved"
   }
 }

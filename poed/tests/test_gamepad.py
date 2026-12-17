@@ -1,0 +1,47 @@
+import struct
+
+from poed import gamepad
+
+FMT = "llHHi"  # struct input_event on 64-bit: timeval, type, code, value
+
+
+def ev(type_, code, value):
+    return struct.pack(FMT, 0, 0, type_, code, value)
+
+
+def test_events_reports_button_downs_and_dpad():
+    buf = (ev(0x03, 0, 120) + ev(0x01, 305, 1) + ev(0x01, 167, 1)
+           + ev(0x03, gamepad.ABS_HAT0Y, -1) + ev(0, 0, 0))
+    assert gamepad.events(buf) == [
+        ("key", gamepad.BTN_EAST), ("key", gamepad.KEY_RECORD), ("hat_y", -1)]
+
+
+def test_events_ignores_releases_repeats_sticks_and_partials():
+    assert gamepad.events(ev(0x01, 305, 0)) == []   # release
+    assert gamepad.events(ev(0x01, 167, 2)) == []   # autorepeat
+    assert gamepad.events(ev(0x03, 0, 1)) == []     # left stick X
+    assert gamepad.events(b"\x00" * 7) == []        # partial read
+    # D-pad release (hat back to 0) is reported, so held-repeat can stop.
+    assert gamepad.events(ev(0x03, gamepad.ABS_HAT0X, 0)) == [("hat_x", 0)]
+
+
+def test_device_paths_only_event_joysticks(tmp_path):
+    for n in ["usb-Pad-event-joystick", "usb-Pad-joystick", "usb-Kbd-event-kbd"]:
+        (tmp_path / n).touch()
+    assert [p.split("/")[-1] for p in gamepad.device_paths(str(tmp_path))] == [
+        "usb-Pad-event-joystick"]
+
+
+def test_mask_struct_layout():
+    # struct input_mask { __u32 type; __u32 codes_size; __u64 codes_ptr; }
+    blob, keep = gamepad._mask_arg(0x03, allow=(16, 17))
+    assert len(blob) == 16
+    type_, size, ptr = struct.unpack("IIQ", blob)
+    assert type_ == 0x03 and size == len(keep.raw) and ptr != 0
+    # Only the D-pad hat codes 16/17 pass: byte 2, bits 0 and 1.
+    assert keep.raw[2] == 0b11 and sum(keep.raw) == 0b11
+
+
+def test_grab_ioctl_number():
+    # _IOW('E', 0x90, int)
+    assert gamepad._EVIOCGRAB == (1 << 30) | (4 << 16) | (ord("E") << 8) | 0x90

@@ -368,7 +368,10 @@ it("surfaces corrupted as a toggle-only prop and the override reaches the query 
   expect(corr.value).toBeNull(); // toggle-only: no entry box in poed
   expect(corr.min).toBeNull();
   expect(corr.enabled).toBe(false);
-  expect(JSON.stringify(base.query)).not.toContain("corrupted");
+  // PoE2 1.0 twice-corruption: a once-corrupted item still excludes
+  // twice_corrupted, but must carry no plain `corrupted` constraint.
+  expect(JSON.stringify(base.query)).not.toContain('"corrupted"');
+  expect(JSON.stringify(base.query)).toContain('"twice_corrupted":{"option":"false"}');
 
   // Enabling the toggle requires the corrupted state exactly (exact:true), so
   // the query body gains misc_filters corrupted.option = "true".
@@ -546,4 +549,24 @@ it("stat rows carry their source mod's generation (prefix/suffix)", async () => 
   expect(gens).toContain("prefix");
   expect(gens).toContain("suffix");
   expect(gens.every((g: any) => g === "prefix" || g === "suffix")).toBe(true);
+});
+
+it("toggling corrupted off on a non-corrupted item drops the constraint", async () => {
+  // Bug 2026-12-17: a non-corrupted item's filter is {value:false}, and the
+  // query emits corrupted:false whenever value === false, so flipping `exact`
+  // did nothing and the toggle snapped back on.
+  const { buildQueryAndStats } = await import("../src/price");
+  const gloves = readFileSync(
+    new URL("./fixtures/rare-gloves-advanced.txt", import.meta.url),
+    "utf8",
+  );
+  const base = await buildQueryAndStats(gloves, "L");
+  expect(base.props.find((p: any) => p.key === "corrupted").enabled).toBe(true);
+  expect(JSON.stringify(base.query)).toContain('"corrupted":{"option":"false"}');
+
+  const off = await buildQueryAndStats(gloves, "L", [
+    { p: "corrupted", enabled: false },
+  ]);
+  expect(off.props.find((p: any) => p.key === "corrupted").enabled).toBe(false);
+  expect(JSON.stringify(off.query)).not.toContain("corrupted");
 });

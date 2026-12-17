@@ -734,3 +734,49 @@ def test_corrupted_generation_gets_corruption_group():
     ]}
     labels = [label for label, _ in stat_groups(result)]
     assert labels.index("Corruption") < labels.index("Mods")
+
+
+def test_trade_url():
+    from poed.views import trade_url
+    base = "https://www.pathofexile.com/trade2"
+    league = "Conquerors of Wraeclast"
+    # Price result: exact search the panel ran.
+    assert trade_url({"kind": "price", "id": "Ab12"}, league) == (
+        f"{base}/search/poe2/Conquerors%20of%20Wraeclast/Ab12")
+    # No search id (degraded result): the league's search page.
+    assert trade_url({"kind": "price"}, league) == (
+        f"{base}/search/poe2/Conquerors%20of%20Wraeclast")
+    # Currency: the league's exchange page.
+    assert trade_url({"kind": "currency"}, "HC Conquerors of Wraeclast") == (
+        f"{base}/exchange/poe2/HC%20Conquerors%20of%20Wraeclast")
+
+
+def test_keybind_rows_follow_config():
+    from poed.views import keybind_rows
+    rows = dict(keybind_rows({"hotkey_price": "ALT_SHIFT+d"}))
+    assert rows["Alt+Shift+D  /  Share"] == "Price check hovered item"
+    assert rows["Alt+X"] == "Scan screen for uniques"
+    assert rows["Esc  /  B"] == "Close panel"
+    assert "Click mod text" in rows
+    assert rows["Drag ◢ corner"] == "Resize panel"
+    assert rows["X  /  Y"] == "Controller: Search / Trade site"
+
+
+def test_scale_css_font_sizes_only():
+    from poed.views import scale_css
+    css = ".a { font-size: 12px; border-radius: 3px; }\n.b { font-size: 9px; }"
+    out = scale_css(css, 1.5)
+    assert "font-size: 18px" in out
+    assert "font-size: 14px" in out          # 13.5 rounds half-even to 14
+    assert "border-radius: 3px" in out       # non-font sizes untouched
+    assert scale_css(css, 1.0) == css
+
+
+def test_step_min():
+    from poed.views import step_min
+    assert step_min(10, +1) == 11
+    assert step_min(10, -1) == 9
+    assert step_min(None, +1) == 1          # empty box starts from zero
+    assert step_min(240, +1) == 250         # >= 100: steps of 10
+    assert step_min(2.5, +1) == 3           # fractional rounds onto the step
+    assert step_min(0, -1) == 0             # never below zero

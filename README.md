@@ -1,6 +1,16 @@
 # Waystone
 
-Path of Exile 2 price-checking overlay, built Wayland-first for Arch Linux + Hyprland.
+Path of Exile 2 price-checking overlay, built Wayland-first for Arch Linux. **This fork targets niri** (upstream targets Hyprland).
+
+## niri setup
+
+Add this line to the end of `~/.config/niri/config.kdl`:
+
+```kdl
+include optional=true "/run/user/1000/waystone-binds.kdl"
+```
+
+poed writes that file live: `Alt+Z`/`Alt+X` binds exist only while the PoE2 window is open, and `Esc` only while the panel is visible. Each bind runs `echo <action> 1<>$XDG_RUNTIME_DIR/waystone-trigger.fifo`, and poed reads the actions from that FIFO. The window guard uses `niri msg`, the copy keystroke is sent with `ydotool` (enable it with `systemctl --user enable --now ydotool`; you must be in the `input` group; `wtype` keys arrive garbled through xwayland-satellite), and screenshots come from `grim`. Controller: **Share** price-checks the selected item. While the panel is open, waystone takes exclusive control of the controller (`EVIOCGRAB`), so Steam and the game don't see these: **D-pad** up/down selects a row, left/right changes its minimum, **A** toggles it, **X** runs Search, **Y** opens the trade site, **B** closes. These are read from `/dev/input/by-id/*-event-joystick`, so you need to be in the `input` group, and the game still sees both presses. niri has no cursor-position IPC, so dragging a panel follows the pointer at roughly half speed.
 
 Exists because existing tools (Exiled Exchange 2, Sidekick) are broken on Wayland — Electron refuses the portal GlobalShortcuts API, so this project goes around Electron entirely.
 
@@ -54,7 +64,7 @@ If that's a concern for you, the source is right here — read through it, issue
 Arch packages:
 
 ```
-python-gobject python-opencv python-numpy gtk4 gtk4-layer-shell xdg-desktop-portal-hyprland wl-clipboard xdotool nodejs
+python-gobject python-opencv python-numpy gtk4 gtk4-layer-shell niri wl-clipboard ydotool grim nodejs
 ```
 
 Python ≥ 3.12.

@@ -1,4 +1,7 @@
-import { createFilters } from "./create-item-filters";
+import {
+  createFilters,
+  CreateOptions as CreateFiltersOptions,
+} from "./create-item-filters";
 import {
   createExactStatFilters,
   initUiModFilters,
@@ -6,32 +9,22 @@ import {
 import { sumStatsByModType } from "@/parser/modifiers";
 import { ItemCategory, ItemRarity, ParsedItem } from "@/parser";
 import type { FilterPreset } from "./interfaces";
-import { PriceCheckWidget } from "@/web/overlay/widgets";
+import { createUniquePresets, PRESET_UNIQUES } from "./create-unique-filters";
 import { hasCraftingValue, likelyFinishedItem } from "./common";
 
 const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V"];
 
+type CreatePresetsOptions = Omit<CreateFiltersOptions, "exact"> & {
+  searchStatRange: number;
+  defaultAllSelected: boolean;
+};
+
 export function createPresets(
   item: ParsedItem,
-  opts: {
-    league: string;
-    currency: string | undefined;
-    listingType:
-      | "securable"
-      | "any"
-      | "online"
-      | "available"
-      | "onlineleague"
-      | undefined;
-    collapseListings: "app" | "api";
-    activateStockFilter: boolean;
-    searchStatRange: number;
-    useEn: boolean;
-    defaultAllSelected: boolean;
-    autoFillEmptyAugmentSockets: PriceCheckWidget["autoFillEmptyRuneSockets"];
-  },
+  opts: CreatePresetsOptions,
 ): { presets: FilterPreset[]; active: string } {
-  if (item.info.refName === "Expedition Logbook") {
+  // logbooks aren't real anymore
+  if (item.info.refName === "logbook here") {
     return {
       active: ROMAN_NUMERALS[0],
       presets: item.logbookAreaMods!.map<FilterPreset>((area, idx) => ({
@@ -43,20 +36,22 @@ export function createPresets(
   }
 
   if (
-    (!item.info.craftable && item.rarity !== ItemRarity.Unique) ||
     item.isUnidentified ||
     item.rarity === ItemRarity.Normal ||
-    (item.category === ItemCategory.Flask &&
+    (!item.info.craftable && item.rarity !== ItemRarity.Unique) ||
+    ((item.category === ItemCategory.Flask ||
+      item.category === ItemCategory.Relic ||
+      item.category === ItemCategory.SanctumRelic ||
+      item.category === ItemCategory.Tincture ||
+      item.category === ItemCategory.MemoryLine ||
+      item.category === ItemCategory.Invitation ||
+      item.category === ItemCategory.HeistContract ||
+      item.category === ItemCategory.HeistBlueprint ||
+      item.category === ItemCategory.Sentinel ||
+      item.category === ItemCategory.Tablet ||
+      item.category === ItemCategory.Wombgift ||
+      item.category === ItemCategory.AssassinCoin) &&
       item.rarity !== ItemRarity.Unique) ||
-    (item.category === ItemCategory.Relic &&
-      item.rarity !== ItemRarity.Unique) ||
-    item.category === ItemCategory.Tincture ||
-    item.category === ItemCategory.MemoryLine ||
-    item.category === ItemCategory.Invitation ||
-    item.category === ItemCategory.HeistContract ||
-    item.category === ItemCategory.HeistBlueprint ||
-    item.category === ItemCategory.Sentinel ||
-    item.category === ItemCategory.Tablet ||
     (item.category === ItemCategory.Currency && item.trials?.numberOfTrials)
   ) {
     return {
@@ -69,6 +64,10 @@ export function createPresets(
         },
       ],
     };
+  }
+
+  if (PRESET_UNIQUES.has(item.info.refName)) {
+    return createUniquePresets(item, opts);
   }
 
   // TODO: pseudo change here

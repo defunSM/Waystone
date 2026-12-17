@@ -1,6 +1,6 @@
 # POE2-Overlay
 
-Path of Exile 2 price-checking overlay, built Wayland-first for Arch Linux + Hyprland. Exists because every existing tool (Exiled Exchange 2, Sidekick) is broken on Wayland — Electron refuses the portal GlobalShortcuts API (electron#38288, "not planned"), so we go around it.
+Path of Exile 2 price-checking overlay, built Wayland-first for Arch Linux. This fork targets niri (see README "niri setup"): hotkeys are niri binds that poed writes into an optionally included KDL file, which trigger poed through a FIFO. There's no portal and no hyprctl. Exists because every existing tool (Exiled Exchange 2, Sidekick) is broken on Wayland — Electron refuses the portal GlobalShortcuts API (electron#38288, "not planned"), so we go around it.
 
 ## Architecture
 
@@ -46,4 +46,4 @@ pushes granted a standing one.
 
 ## System deps (Arch)
 
-`python-gobject gtk4 gtk4-layer-shell xdg-desktop-portal-hyprland wl-clipboard xdotool nodejs`
+`python-gobject gtk4 gtk4-layer-shell niri wl-clipboard ydotool grim nodejs`

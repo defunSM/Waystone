@@ -3,9 +3,11 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 gi.require_version("Pango", "1.0")
-from gi.repository import Gtk, Gdk, GLib, Pango, Gtk4LayerShell as LayerShell  # noqa: E402
+from gi.repository import Gtk, Gdk, Gio, GLib, Pango, Gtk4LayerShell as LayerShell  # noqa: E402
 
-from . import views
+import logging
+
+from . import config, views
 from . import draggable
 
 # Launcher MUST set LD_PRELOAD=/usr/lib/libgtk4-layer-shell.so before exec —
@@ -18,6 +20,8 @@ _LOADING_STAGES = {
     "listings": "searching trade listings…",
     "uniquescan": "scanning screen for uniques…",
 }
+
+_LOG = logging.getLogger("waystone.overlay")
 
 _CSS = b"""
 .poe-panel { background: rgba(11,11,14,0.96); border: 1px solid #3d3a2f;
@@ -42,6 +46,8 @@ _CSS = b"""
 .poe-vbox { background: #0b0b0e; border: 1px solid #3a3850; color: #d8d8ff;
             font-size: 11px; min-height: 0; min-width: 0; padding: 0 4px; }
 .poe-stat-on { color: #a8a8ff; font-size: 12px; }
+.poe-pad-focus { background: #2a2820; border-radius: 3px;
+                 box-shadow: inset 0 0 0 1px #e8e154; }
 .poe-stat-off { color: #55534a; font-size: 12px; }
 .poe-btn { background: #1b1a14; border: 1px solid #6b5a24; color: #cfcfc4;
            font-size: 11px; padding: 2px 10px; }
@@ -223,6 +229,13 @@ class OverlayPanel:
         self._popovers: list = []
         self._active_pop = None
         self._busy_spinner: Gtk.Spinner | None = None
+        # Controller navigation: rows/buttons registered at build time, in
+        # display order. Highlight only shows once the D-pad is used.
+        self._nav: list[dict] = []
+        self._nav_i = 0
+        self._pad_active = False
+        self._hat_timer = 0
+        self._search_cb = None
         self._loading_label: Gtk.Label | None = None
         self._win = Gtk.Window(application=app)
         LayerShell.init_for_window(self._win)
@@ -256,7 +269,9 @@ class OverlayPanel:
         # the narrow card column.
 
         provider = Gtk.CssProvider()
-        provider.load_from_data(_CSS)
+        self._provider = provider
+        self._scale_save_id = 0
+        self._apply_scale(cfg.get("ui_scale", 1.0))
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), provider,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
@@ -272,14 +287,22 @@ class OverlayPanel:
         self._scroll = Gtk.ScrolledWindow(vexpand=True, hexpand=True)
         # Keep the listings column usable in price view; currency view hides the
         # scroll so these minimums don't pin the window wide.
-        self._scroll.set_min_content_width(480)
-        self._scroll.set_min_content_height(520)
+        # User-resizable via the corner grip; persisted under "panel_size"
+        # in the position store (x = width, y = height).
+        self._positions = positions
+        saved_size = positions.get("panel_size") if positions is not None else None
+        self._list_size = saved_size or (480, 520)
+        self._scroll.set_min_content_width(self._list_size[0])
+        self._scroll.set_min_content_height(self._list_size[1])
         self._scroll.set_child(self._list)
         # Horizontal content: card column left, listings/grid right.
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        box.set_margin_top(6)  # gap below the drag strip
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         left.append(self._card_slot)
         left.append(self._header)
+        left.append(self._keybinds())
+        left.append(self._settings())
         box.append(left)
         box.append(self._scroll)
         # Vertical root: drag handle on top, the horizontal content below.
@@ -287,13 +310,203 @@ class OverlayPanel:
         root.add_css_class("poe-panel")
         root.append(draggable.make_drag_handle(self._win, self._get_pos, self._save_pos))
         root.append(box)
+        root.append(self._resize_grip())
         self._win.set_child(root)
 
         ctl = Gtk.EventControllerKey()
         ctl.connect("key-pressed", self._on_key)
         self._win.add_controller(ctl)
 
+        # A click means the user wants to type (a mod minimum); only then
+        # accept keyboard focus. Capture phase, so it fires for any child.
+        click = Gtk.GestureClick()
+        click.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        click.connect("pressed", self._on_panel_click)
+        self._win.add_controller(click)
+
+    def _keybinds(self) -> Gtk.Widget:
+        """Collapsed key reference under the card. Lives outside _card_slot,
+        so its open/closed state survives the per-lookup rebuilds."""
+        grid = Gtk.Grid(column_spacing=12, row_spacing=2)
+        for i, (keys, action) in enumerate(views.keybind_rows(self._cfg)):
+            grid.attach(_label(f"<b>{_esc(keys)}</b>", "poe-stat-on", wrap=False), 0, i, 1, 1)
+            grid.attach(_label(_esc(action), "poe-dim", wrap=False), 1, i, 1, 1)
+        exp = Gtk.Expander(label="KEYBINDS")
+        exp.add_css_class("poe-label")
+        exp.set_valign(Gtk.Align.END)
+        exp.set_vexpand(True)
+        exp.set_child(grid)
+        return exp
+
+    # -- controller navigation --------------------------------------------
+
+    def _nav_highlight(self) -> None:
+        if not self._nav:
+            return
+        self._nav_i = max(0, min(self._nav_i, len(self._nav) - 1))
+        for i, n in enumerate(self._nav):
+            if self._pad_active and i == self._nav_i:
+                n["widget"].add_css_class("poe-pad-focus")
+            else:
+                n["widget"].remove_css_class("poe-pad-focus")
+
+    def _pad_current(self) -> dict | None:
+        self._pad_active = True
+        if not self._nav:
+            return None
+        self._nav_i = max(0, min(self._nav_i, len(self._nav) - 1))
+        return self._nav[self._nav_i]
+
+    def pad_move(self, direction: int) -> None:
+        if self._pad_current() is None:
+            return
+        self._nav_i = (self._nav_i + direction) % len(self._nav)
+        self._nav_highlight()
+
+    def pad_adjust(self, direction: int) -> None:
+        cur = self._pad_current()
+        self._nav_highlight()
+        if cur is not None and cur.get("adjust"):
+            cur["adjust"](direction)
+
+    def pad_activate(self) -> None:
+        cur = self._pad_current()
+        self._nav_highlight()
+        if cur is not None:
+            cur["activate"]()
+
+    def pad_search(self) -> None:
+        if self._search_cb is not None:
+            self._search_cb()
+
+    def pad_trade(self) -> None:
+        for n in self._nav:
+            if n.get("trade"):
+                n["activate"]()
+                return
+
+    def pad_hat(self, axis: str, value: int) -> None:
+        """D-pad: up/down moves, left/right adjusts the minimum; holding
+        repeats (350ms delay, then every 90ms) until the hat returns to 0."""
+        if self._hat_timer:
+            GLib.source_remove(self._hat_timer)
+            self._hat_timer = 0
+        if value == 0:
+            return
+        act = (lambda: self.pad_move(value)) if axis == "hat_y" else (lambda: self.pad_adjust(value))
+        act()
+
+        def _repeat():
+            act()
+            self._hat_timer = GLib.timeout_add(90, _repeat)
+            return GLib.SOURCE_REMOVE
+
+        self._hat_timer = GLib.timeout_add(350, _repeat)
+
+    # -- settings: text size ----------------------------------------------
+
+    def _apply_scale(self, scale: float) -> None:
+        # One display-wide provider: badges, league and login boxes scale too.
+        self._provider.load_from_data(views.scale_css(_CSS.decode(), scale).encode())
+
+    def _settings(self) -> Gtk.Widget:
+        row = Gtk.Box(spacing=8)
+        row.append(_label("Text size", "poe-dim", wrap=False))
+        scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0.75, 2.0, 0.05)
+        scale.set_value(self._cfg.get("ui_scale", 1.0))
+        scale.set_digits(2)
+        scale.set_draw_value(True)
+        scale.set_hexpand(True)
+        scale.set_size_request(160, -1)
+
+        def _changed(sc):
+            v = round(sc.get_value(), 2)
+            self._cfg["ui_scale"] = v
+            self._apply_scale(v)
+            self._settle_size()
+            # Debounced: a slider drag would otherwise rewrite config.toml
+            # on every step.
+            if self._scale_save_id:
+                GLib.source_remove(self._scale_save_id)
+            self._scale_save_id = GLib.timeout_add(500, self._save_scale)
+
+        scale.connect("value-changed", _changed)
+        row.append(scale)
+        exp = Gtk.Expander(label="SETTINGS")
+        exp.add_css_class("poe-label")
+        exp.set_child(row)
+        return exp
+
+    def _save_scale(self):
+        self._scale_save_id = 0
+        try:
+            config.save_ui_scale(None, self._cfg["ui_scale"])
+        except OSError as e:
+            _LOG.warning("could not persist ui_scale: %s", e)
+        return GLib.SOURCE_REMOVE
+
+    # -- resize grip ------------------------------------------------------
+
+    def _resize_grip(self) -> Gtk.Widget:
+        row = Gtk.Box()
+        row.append(Gtk.Box(hexpand=True))
+        grip = Gtk.Label(label="◢")
+        grip.add_css_class("poe-dim")
+        grip.set_cursor_from_name("se-resize")
+        row.append(grip)
+
+        # Gesture on the WINDOW, not the grip: the window's top-left is
+        # anchored, so window coordinates stay fixed while it grows. The grip
+        # itself moves with the edge, which would feed back into the offset.
+        drag = Gtk.GestureDrag()
+        live = {"on": False, "w": 0, "h": 0, "last": 0}
+
+        def _begin(g, x, y):
+            ok, b = grip.compute_bounds(self._win)
+            pad = 6  # forgiving hit area around the small glyph
+            if not ok or not (b.get_x() - pad <= x <= b.get_x() + b.get_width() + pad
+                              and b.get_y() - pad <= y <= b.get_y() + b.get_height() + pad):
+                live["on"] = False
+                g.set_state(Gtk.EventSequenceState.DENIED)
+                return
+            live.update(on=True, w=self._list_size[0], h=self._list_size[1], last=0)
+            g.set_state(Gtk.EventSequenceState.CLAIMED)
+
+        def _update(_g, dx, dy):
+            if not live["on"]:
+                return
+            now = GLib.get_monotonic_time()
+            if now - live["last"] < 16_000:  # ~60 resizes/s
+                return
+            live["last"] = now
+            self._set_list_size(live["w"] + dx, live["h"] + dy)
+
+        def _end(_g, _dx, _dy):
+            if live["on"] and self._positions is not None:
+                self._positions.set("panel_size", *self._list_size)
+            live["on"] = False
+
+        drag.connect("drag-begin", _begin)
+        drag.connect("drag-update", _update)
+        drag.connect("drag-end", _end)
+        self._win.add_controller(drag)
+        return row
+
+    def _set_list_size(self, w, h) -> None:
+        w, h = max(300, int(w)), max(200, int(h))
+        self._list_size = (w, h)
+        self._scroll.set_min_content_width(w)
+        self._scroll.set_min_content_height(h)
+        # GTK windows never shrink on their own; reset so a smaller drag shrinks.
+        self._settle_size()
+
+    def _on_panel_click(self, *_):
+        LayerShell.set_keyboard_mode(self._win, LayerShell.KeyboardMode.ON_DEMAND)
+
     def _on_key(self, _ctl, keyval, *_):
+        # Diagnostic: the panel holding keyboard focus would swallow the
+        # injected Ctrl+Alt+C meant for the game.
+        _LOG.info("panel has keyboard focus: got key %s", Gdk.keyval_name(keyval))
         if keyval == Gdk.KEY_Escape:
             # Entry focus lives in a Gtk.Text child; first Esc drops focus so the
             # box stops swallowing keys, second Esc hides the panel.
@@ -334,6 +547,8 @@ class OverlayPanel:
         self._popovers = []
         self._active_pop = None
         self._loading_label = None
+        self._nav = []
+        self._search_cb = None
         for container in (self._list, self._card_slot, self._header):
             while (child := container.get_first_child()) is not None:
                 container.remove(child)
@@ -411,6 +626,8 @@ class OverlayPanel:
         self._leaguebox = box
 
     def show_loading(self) -> None:
+        self._nav_i = 0
+        self._pad_active = False
         # New lookup: drop any pending user intent from the previous item.
         self._overrides = {}
         self._prop_overrides = {}
@@ -517,7 +734,10 @@ class OverlayPanel:
             self._dispatch_requery()
 
         search_btn.connect("clicked", _on_search)
+        self._search_cb = lambda: _on_search(None)
         btn_row.append(search_btn)
+        self._nav.append({"widget": search_btn, "activate": self._search_cb})
+        btn_row.append(self._trade_button(result))
         btn_row.append(spinner)
         box.append(btn_row)
 
@@ -537,6 +757,24 @@ class OverlayPanel:
         sum_row.append(_label(_esc(summary["count"]), "poe-dim", 1.0, wrap=False))
         box.append(sum_row)
         return box
+
+    def _trade_button(self, result: dict) -> Gtk.Widget:
+        """Opens this result on pathofexile.com in the default browser. The
+        URL is built at click time so a league switch since render is honored."""
+        btn = Gtk.Button(label="Trade site")
+        btn.add_css_class("poe-btn")
+
+        def _on_click(_btn):
+            url = views.trade_url(result, self._cfg["league"])
+            try:
+                Gio.AppInfo.launch_default_for_uri(url, None)
+            except GLib.Error as e:
+                self.show_error(f"could not open browser: {e.message}")
+
+        btn.connect("clicked", _on_click)
+        self._nav.append({"widget": btn, "activate": lambda: _on_click(None),
+                          "trade": True})
+        return btn
 
     def _filter_row(self, r: dict) -> Gtk.Widget:
         """Editable+toggleable filter row, shared by stats and props.
@@ -604,6 +842,15 @@ class OverlayPanel:
             # connect AFTER set_text: a 'changed' handler live during the programmatic fill would write spurious overrides and requery-loop on every rebuild.
             entry.connect("changed", _on_changed)
 
+            def _adjust(direction):
+                raw = entry.get_text().strip()
+                try:
+                    cur = float(raw) if raw else None
+                except ValueError:
+                    cur = None
+                v = views.step_min(cur, direction)
+                entry.set_text(str(int(v)) if float(v).is_integer() else str(v))
+
         def _on_toggle(_g, _n, _x, _y):
             new_enabled = not store.get(key, {}).get("enabled", enabled)
             store.setdefault(key, {})["enabled"] = new_enabled
@@ -618,6 +865,11 @@ class OverlayPanel:
         click = Gtk.GestureClick()
         click.connect("pressed", _on_toggle)
         text.add_controller(click)
+        self._nav.append({
+            "widget": row,
+            "activate": lambda: _on_toggle(None, 0, 0, 0),
+            "adjust": _adjust if r["value"] is not None else None,
+        })
         return row
 
     def show_price(self, result: dict) -> None:
@@ -630,6 +882,7 @@ class OverlayPanel:
         self._card_slot.append(self._interactive_card(result))
         for r in views.price_rows(result):
             self._list.append(self._price_row(r))
+        self._nav_highlight()
         # Size settling is handled by _present's idle _settle_size, which runs
         # after this rebuilt content has been laid out.
         # Don't re-present a panel the user already dismissed with Esc — a stale
@@ -645,6 +898,10 @@ class OverlayPanel:
         self._scroll.set_visible(False)
         v = views.currency_view(result)
         self._card_slot.append(build_currency_card(v))
+        row = Gtk.Box()
+        row.append(self._trade_button(result))
+        self._card_slot.append(row)
+        self._nav_highlight()
         # Size settling is handled by _present's idle _settle_size, which runs
         # after this rebuilt content has been laid out.
         if self.is_visible():
@@ -696,6 +953,7 @@ class OverlayPanel:
 
     def hide(self) -> None:
         self._cancel_requery()
+        self.pad_hat("hat_x", 0)  # stop any held-D-pad repeat
         self._win.set_visible(False)
         # GTK4 windows never shrink once grown. Reset the default size to 1×1 so
         # that on the next present() the window re-sizes to its natural content
@@ -723,11 +981,11 @@ class OverlayPanel:
             self._pos = draggable.position_on_monitor(
                 self._pos, geo.width, geo.height, _default_pos
             )
-        # ON_DEMAND, not EXCLUSIVE: the exclusive grab seized the whole seat —
-        # it blocked typing on other monitors and starved the sibling LoginBox
-        # surface of pointer input. Cost: Esc needs one click on the panel
-        # first when the game holds focus.
-        LayerShell.set_keyboard_mode(self._win, LayerShell.KeyboardMode.ON_DEMAND)
+        # NONE until the user clicks the panel (see _on_panel_click). With
+        # niri's focus-follows-mouse an ON_DEMAND panel takes keyboard focus
+        # whenever the cursor rests on it, and the next Alt+Z/Share copy then
+        # misses the game. Esc doesn't need panel focus: it's a niri bind.
+        LayerShell.set_keyboard_mode(self._win, LayerShell.KeyboardMode.NONE)
         # Start minimal so the layout grows to natural size rather than committing
         # at a stale/huge allocation from the previous (larger) content.
         self._win.set_default_size(1, 1)

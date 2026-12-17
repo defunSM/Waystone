@@ -33,7 +33,6 @@ exports[`parseClipboard golden fixtures > parses gem.txt 1`] = `
       "w": 1,
     },
   ],
-  "isCorrupted": false,
   "isUnidentified": false,
   "name": "Uncut Skill Gem (Level 19)",
   "newMods": [],
@@ -54,6 +53,11 @@ Right Click to engrave a Skill Gem.
 exports[`parseClipboard golden fixtures > parses magic-mace.txt 1`] = `
 {
   "augmentSockets": {
+    "augments": [
+      null,
+      null,
+    ],
+    "available": 2,
     "current": 0,
     "empty": 2,
     "normal": 2,
@@ -91,7 +95,6 @@ exports[`parseClipboard golden fixtures > parses magic-mace.txt 1`] = `
       "w": 2,
     },
   ],
-  "isCorrupted": false,
   "isUnidentified": false,
   "itemLevel": 32,
   "name": "Temple Maul",
@@ -580,6 +583,10 @@ Adds 1(1-4) to 50(46-66) Lightning Damage
 exports[`parseClipboard golden fixtures > parses magic-wand.txt 1`] = `
 {
   "augmentSockets": {
+    "augments": [
+      null,
+    ],
+    "available": 1,
     "current": 0,
     "empty": 1,
     "normal": 1,
@@ -601,6 +608,7 @@ exports[`parseClipboard golden fixtures > parses magic-wand.txt 1`] = `
       "no_lightning_spell_mods",
       "no_chaos_spell_mods",
       "no_physical_spell_mods",
+      "fire_implicit_skill",
     ],
     "w": 1,
   },
@@ -619,11 +627,11 @@ exports[`parseClipboard golden fixtures > parses magic-wand.txt 1`] = `
         "no_lightning_spell_mods",
         "no_chaos_spell_mods",
         "no_physical_spell_mods",
+        "fire_implicit_skill",
       ],
       "w": 1,
     },
   ],
-  "isCorrupted": false,
   "isUnidentified": false,
   "itemLevel": 60,
   "name": "Volatile Wand",
@@ -648,19 +656,340 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
 {
   "armourAR": 3075,
   "augmentSockets": {
+    "augments": [
+      {
+        "baseItem": {
+          "augment": [
+            {
+              "categories": [
+                "Bow",
+                "Claw",
+                "Crossbow",
+                "Dagger",
+                "Flail",
+                "One Hand Axe",
+                "One Hand Mace",
+                "One Hand Sword",
+                "Spear",
+                "Talisman",
+                "Two Hand Axe",
+                "Two Hand Mace",
+                "Two Hand Sword",
+                "Warstaff",
+              ],
+              "socketBound": false,
+              "string": "#% increased Physical Damage",
+              "tradeId": [
+                "rune.stat_1509134228",
+              ],
+              "values": [
+                18,
+              ],
+            },
+            {
+              "categories": [
+                "Wand",
+                "Staff",
+              ],
+              "socketBound": false,
+              "string": "#% increased Spell Damage",
+              "tradeId": [
+                "rune.stat_2974417149",
+              ],
+              "values": [
+                50,
+              ],
+            },
+            {
+              "categories": [
+                "Helmet",
+                "Body Armour",
+                "Boots",
+                "Gloves",
+                "Buckler",
+                "Focus",
+                "Shield",
+              ],
+              "socketBound": false,
+              "string": "#% increased Armour, Evasion and Energy Shield",
+              "tradeId": [
+                "rune.stat_3523867985",
+              ],
+              "values": [
+                18,
+              ],
+            },
+          ],
+          "craftable": {
+            "category": "SoulCore",
+          },
+          "h": 1,
+          "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvUnVuZXMvRW5oYW5jZVJ1bmVUaWVyMiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/5fdc6a72ed/EnhanceRuneTier2.png",
+          "name": "Greater Iron Rune",
+          "namespace": "ITEM",
+          "refName": "Greater Iron Rune",
+          "tags": [
+            "rune",
+            "rune_greater",
+          ],
+          "tradeTag": "greater-iron-rune",
+          "w": 1,
+        },
+        "displayString": "18% increased Armour, Evasion and Energy Shield",
+        "existing": true,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvUnVuZXMvRW5oYW5jZVJ1bmVUaWVyMiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/5fdc6a72ed/EnhanceRuneTier2.png",
+        "name": "Greater Iron Rune",
+        "refName": "Greater Iron Rune",
+        "socketBound": false,
+        "stats": [
+          {
+            "categories": [
+              "Helmet",
+              "Body Armour",
+              "Boots",
+              "Gloves",
+              "Buckler",
+              "Focus",
+              "Shield",
+            ],
+            "socketBound": false,
+            "string": "#% increased Armour, Evasion and Energy Shield",
+            "tradeId": [
+              "rune.stat_3523867985",
+            ],
+            "values": [
+              18,
+            ],
+          },
+        ],
+      },
+      {
+        "baseItem": {
+          "augment": [
+            {
+              "categories": [
+                "Bow",
+                "Claw",
+                "Crossbow",
+                "Dagger",
+                "Flail",
+                "One Hand Axe",
+                "One Hand Mace",
+                "One Hand Sword",
+                "Spear",
+                "Talisman",
+                "Two Hand Axe",
+                "Two Hand Mace",
+                "Two Hand Sword",
+                "Warstaff",
+              ],
+              "socketBound": false,
+              "string": "#% increased Physical Damage",
+              "tradeId": [
+                "rune.stat_1509134228",
+              ],
+              "values": [
+                18,
+              ],
+            },
+            {
+              "categories": [
+                "Wand",
+                "Staff",
+              ],
+              "socketBound": false,
+              "string": "#% increased Spell Damage",
+              "tradeId": [
+                "rune.stat_2974417149",
+              ],
+              "values": [
+                50,
+              ],
+            },
+            {
+              "categories": [
+                "Helmet",
+                "Body Armour",
+                "Boots",
+                "Gloves",
+                "Buckler",
+                "Focus",
+                "Shield",
+              ],
+              "socketBound": false,
+              "string": "#% increased Armour, Evasion and Energy Shield",
+              "tradeId": [
+                "rune.stat_3523867985",
+              ],
+              "values": [
+                18,
+              ],
+            },
+          ],
+          "craftable": {
+            "category": "SoulCore",
+          },
+          "h": 1,
+          "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvUnVuZXMvRW5oYW5jZVJ1bmVUaWVyMiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/5fdc6a72ed/EnhanceRuneTier2.png",
+          "name": "Greater Iron Rune",
+          "namespace": "ITEM",
+          "refName": "Greater Iron Rune",
+          "tags": [
+            "rune",
+            "rune_greater",
+          ],
+          "tradeTag": "greater-iron-rune",
+          "w": 1,
+        },
+        "displayString": "18% increased Armour, Evasion and Energy Shield",
+        "existing": true,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvUnVuZXMvRW5oYW5jZVJ1bmVUaWVyMiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/5fdc6a72ed/EnhanceRuneTier2.png",
+        "name": "Greater Iron Rune",
+        "refName": "Greater Iron Rune",
+        "socketBound": false,
+        "stats": [
+          {
+            "categories": [
+              "Helmet",
+              "Body Armour",
+              "Boots",
+              "Gloves",
+              "Buckler",
+              "Focus",
+              "Shield",
+            ],
+            "socketBound": false,
+            "string": "#% increased Armour, Evasion and Energy Shield",
+            "tradeId": [
+              "rune.stat_3523867985",
+            ],
+            "values": [
+              18,
+            ],
+          },
+        ],
+      },
+      {
+        "baseItem": {
+          "augment": [
+            {
+              "categories": [
+                "Bow",
+                "Claw",
+                "Crossbow",
+                "Dagger",
+                "Flail",
+                "One Hand Axe",
+                "One Hand Mace",
+                "One Hand Sword",
+                "Spear",
+                "Talisman",
+                "Two Hand Axe",
+                "Two Hand Mace",
+                "Two Hand Sword",
+                "Warstaff",
+              ],
+              "socketBound": false,
+              "string": "#% increased Physical Damage",
+              "tradeId": [
+                "rune.stat_1509134228",
+              ],
+              "values": [
+                18,
+              ],
+            },
+            {
+              "categories": [
+                "Wand",
+                "Staff",
+              ],
+              "socketBound": false,
+              "string": "#% increased Spell Damage",
+              "tradeId": [
+                "rune.stat_2974417149",
+              ],
+              "values": [
+                50,
+              ],
+            },
+            {
+              "categories": [
+                "Helmet",
+                "Body Armour",
+                "Boots",
+                "Gloves",
+                "Buckler",
+                "Focus",
+                "Shield",
+              ],
+              "socketBound": false,
+              "string": "#% increased Armour, Evasion and Energy Shield",
+              "tradeId": [
+                "rune.stat_3523867985",
+              ],
+              "values": [
+                18,
+              ],
+            },
+          ],
+          "craftable": {
+            "category": "SoulCore",
+          },
+          "h": 1,
+          "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvUnVuZXMvRW5oYW5jZVJ1bmVUaWVyMiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/5fdc6a72ed/EnhanceRuneTier2.png",
+          "name": "Greater Iron Rune",
+          "namespace": "ITEM",
+          "refName": "Greater Iron Rune",
+          "tags": [
+            "rune",
+            "rune_greater",
+          ],
+          "tradeTag": "greater-iron-rune",
+          "w": 1,
+        },
+        "displayString": "18% increased Armour, Evasion and Energy Shield",
+        "existing": true,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvUnVuZXMvRW5oYW5jZVJ1bmVUaWVyMiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/5fdc6a72ed/EnhanceRuneTier2.png",
+        "name": "Greater Iron Rune",
+        "refName": "Greater Iron Rune",
+        "socketBound": false,
+        "stats": [
+          {
+            "categories": [
+              "Helmet",
+              "Body Armour",
+              "Boots",
+              "Gloves",
+              "Buckler",
+              "Focus",
+              "Shield",
+            ],
+            "socketBound": false,
+            "string": "#% increased Armour, Evasion and Energy Shield",
+            "tradeId": [
+              "rune.stat_3523867985",
+            ],
+            "values": [
+              18,
+            ],
+          },
+        ],
+      },
+    ],
+    "available": 3,
     "current": 3,
     "empty": 0,
     "normal": 2,
   },
-  "basePercentile": 0,
+  "basePercentile": 100,
   "baseType": "Soldier Cuirass",
   "category": "Body Armour",
   "influences": [],
   "info": {
     "armour": {
       "ar": [
-        570,
-        570,
+        496,
+        496,
       ],
     },
     "craftable": {
@@ -680,8 +1009,8 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
     {
       "armour": {
         "ar": [
-          570,
-          570,
+          496,
+          496,
         ],
       },
       "craftable": {
@@ -698,7 +1027,6 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
       "w": 2,
     },
   ],
-  "isCorrupted": false,
   "isUnidentified": false,
   "itemLevel": 80,
   "name": "Hate Pelt",
@@ -721,7 +1049,7 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
           },
           "stat": {
             "better": 1,
-            "id": "map_player_armour_evasion_energy_shield_+%",
+            "id": "local_armour_and_evasion_and_energy_shield_+%",
             "matchers": [
               {
                 "string": "#% increased Armour, Evasion and Energy Shield",
@@ -745,9 +1073,6 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
                 ],
                 "rune": [
                   "rune.stat_3523867985",
-                ],
-                "sanctum": [
-                  "sanctum.stat_1016362888",
                 ],
               },
             },
@@ -798,26 +1123,18 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
               "ids": {
                 "crafted": [
                   "crafted.stat_1062208444",
-                  "crafted.stat_2866361420",
                 ],
                 "desecrated": [
                   "desecrated.stat_1062208444",
-                  "desecrated.stat_2866361420",
                 ],
                 "enchant": [
                   "enchant.stat_1062208444",
-                  "enchant.stat_2866361420",
                 ],
                 "explicit": [
                   "explicit.stat_1062208444",
-                  "explicit.stat_2866361420",
                 ],
                 "fractured": [
                   "fractured.stat_1062208444",
-                  "fractured.stat_2866361420",
-                ],
-                "sanctum": [
-                  "sanctum.stat_1737465970",
                 ],
               },
             },
@@ -853,7 +1170,7 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
           },
           "stat": {
             "better": 1,
-            "id": "base_physical_damage_reduction_rating",
+            "id": "local_base_physical_damage_reduction_rating",
             "matchers": [
               {
                 "string": "# to Armour",
@@ -864,18 +1181,12 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
               "ids": {
                 "desecrated": [
                   "desecrated.stat_3484657501",
-                  "desecrated.stat_809229260",
                 ],
                 "explicit": [
                   "explicit.stat_3484657501",
-                  "explicit.stat_809229260",
                 ],
                 "fractured": [
                   "fractured.stat_3484657501",
-                  "fractured.stat_809229260",
-                ],
-                "implicit": [
-                  "implicit.stat_809229260",
                 ],
                 "rune": [
                   "rune.stat_3484657501",
@@ -914,26 +1225,18 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
               "ids": {
                 "crafted": [
                   "crafted.stat_1062208444",
-                  "crafted.stat_2866361420",
                 ],
                 "desecrated": [
                   "desecrated.stat_1062208444",
-                  "desecrated.stat_2866361420",
                 ],
                 "enchant": [
                   "enchant.stat_1062208444",
-                  "enchant.stat_2866361420",
                 ],
                 "explicit": [
                   "explicit.stat_1062208444",
-                  "explicit.stat_2866361420",
                 ],
                 "fractured": [
                   "fractured.stat_1062208444",
-                  "fractured.stat_2866361420",
-                ],
-                "sanctum": [
-                  "sanctum.stat_1737465970",
                 ],
               },
             },
@@ -969,7 +1272,7 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
           },
           "stat": {
             "better": 1,
-            "id": "base_physical_damage_reduction_rating",
+            "id": "local_base_physical_damage_reduction_rating",
             "matchers": [
               {
                 "string": "# to Armour",
@@ -980,18 +1283,12 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
               "ids": {
                 "desecrated": [
                   "desecrated.stat_3484657501",
-                  "desecrated.stat_809229260",
                 ],
                 "explicit": [
                   "explicit.stat_3484657501",
-                  "explicit.stat_809229260",
                 ],
                 "fractured": [
                   "fractured.stat_3484657501",
-                  "fractured.stat_809229260",
-                ],
-                "implicit": [
-                  "implicit.stat_809229260",
                 ],
                 "rune": [
                   "rune.stat_3484657501",
@@ -1150,7 +1447,7 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
           },
           "stat": {
             "better": 1,
-            "id": "map_player_base_self_critical_strike_multiplier_-%",
+            "id": "base_self_critical_strike_multiplier_-%",
             "matchers": [
               {
                 "string": "Hits against you have #% reduced Critical Damage Bonus",
@@ -1180,9 +1477,6 @@ exports[`parseClipboard golden fixtures > parses rare-armour.txt 1`] = `
                 ],
                 "rune": [
                   "rune.stat_3855016469",
-                ],
-                "sanctum": [
-                  "sanctum.stat_2948404493",
                 ],
               },
             },
@@ -1260,7 +1554,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                 },
                 "stat": {
                   "better": 1,
-                  "id": "map_player_armour_evasion_energy_shield_+%",
+                  "id": "local_armour_and_evasion_and_energy_shield_+%",
                   "matchers": [
                     {
                       "string": "#% increased Armour, Evasion and Energy Shield",
@@ -1285,9 +1579,6 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                       "rune": [
                         "rune.stat_3523867985",
                       ],
-                      "sanctum": [
-                        "sanctum.stat_1016362888",
-                      ],
                     },
                   },
                 },
@@ -1309,7 +1600,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
             },
             "stat": {
               "better": 1,
-              "id": "map_player_armour_evasion_energy_shield_+%",
+              "id": "local_armour_and_evasion_and_energy_shield_+%",
               "matchers": [
                 {
                   "string": "#% increased Armour, Evasion and Energy Shield",
@@ -1334,9 +1625,6 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                   "rune": [
                     "rune.stat_3523867985",
                   ],
-                  "sanctum": [
-                    "sanctum.stat_1016362888",
-                  ],
                 },
               },
             },
@@ -1348,7 +1636,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
       ],
       "stat": {
         "better": 1,
-        "id": "map_player_armour_evasion_energy_shield_+%",
+        "id": "local_armour_and_evasion_and_energy_shield_+%",
         "matchers": [
           {
             "string": "#% increased Armour, Evasion and Energy Shield",
@@ -1372,9 +1660,6 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
             ],
             "rune": [
               "rune.stat_3523867985",
-            ],
-            "sanctum": [
-              "sanctum.stat_1016362888",
             ],
           },
         },
@@ -1430,26 +1715,18 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                     "ids": {
                       "crafted": [
                         "crafted.stat_1062208444",
-                        "crafted.stat_2866361420",
                       ],
                       "desecrated": [
                         "desecrated.stat_1062208444",
-                        "desecrated.stat_2866361420",
                       ],
                       "enchant": [
                         "enchant.stat_1062208444",
-                        "enchant.stat_2866361420",
                       ],
                       "explicit": [
                         "explicit.stat_1062208444",
-                        "explicit.stat_2866361420",
                       ],
                       "fractured": [
                         "fractured.stat_1062208444",
-                        "fractured.stat_2866361420",
-                      ],
-                      "sanctum": [
-                        "sanctum.stat_1737465970",
                       ],
                     },
                   },
@@ -1487,26 +1764,18 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                 "ids": {
                   "crafted": [
                     "crafted.stat_1062208444",
-                    "crafted.stat_2866361420",
                   ],
                   "desecrated": [
                     "desecrated.stat_1062208444",
-                    "desecrated.stat_2866361420",
                   ],
                   "enchant": [
                     "enchant.stat_1062208444",
-                    "enchant.stat_2866361420",
                   ],
                   "explicit": [
                     "explicit.stat_1062208444",
-                    "explicit.stat_2866361420",
                   ],
                   "fractured": [
                     "fractured.stat_1062208444",
-                    "fractured.stat_2866361420",
-                  ],
-                  "sanctum": [
-                    "sanctum.stat_1737465970",
                   ],
                 },
               },
@@ -1548,7 +1817,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                 },
                 "stat": {
                   "better": 1,
-                  "id": "base_physical_damage_reduction_rating",
+                  "id": "local_base_physical_damage_reduction_rating",
                   "matchers": [
                     {
                       "string": "# to Armour",
@@ -1559,18 +1828,12 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                     "ids": {
                       "desecrated": [
                         "desecrated.stat_3484657501",
-                        "desecrated.stat_809229260",
                       ],
                       "explicit": [
                         "explicit.stat_3484657501",
-                        "explicit.stat_809229260",
                       ],
                       "fractured": [
                         "fractured.stat_3484657501",
-                        "fractured.stat_809229260",
-                      ],
-                      "implicit": [
-                        "implicit.stat_809229260",
                       ],
                       "rune": [
                         "rune.stat_3484657501",
@@ -1609,26 +1872,18 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                     "ids": {
                       "crafted": [
                         "crafted.stat_1062208444",
-                        "crafted.stat_2866361420",
                       ],
                       "desecrated": [
                         "desecrated.stat_1062208444",
-                        "desecrated.stat_2866361420",
                       ],
                       "enchant": [
                         "enchant.stat_1062208444",
-                        "enchant.stat_2866361420",
                       ],
                       "explicit": [
                         "explicit.stat_1062208444",
-                        "explicit.stat_2866361420",
                       ],
                       "fractured": [
                         "fractured.stat_1062208444",
-                        "fractured.stat_2866361420",
-                      ],
-                      "sanctum": [
-                        "sanctum.stat_1737465970",
                       ],
                     },
                   },
@@ -1666,26 +1921,18 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                 "ids": {
                   "crafted": [
                     "crafted.stat_1062208444",
-                    "crafted.stat_2866361420",
                   ],
                   "desecrated": [
                     "desecrated.stat_1062208444",
-                    "desecrated.stat_2866361420",
                   ],
                   "enchant": [
                     "enchant.stat_1062208444",
-                    "enchant.stat_2866361420",
                   ],
                   "explicit": [
                     "explicit.stat_1062208444",
-                    "explicit.stat_2866361420",
                   ],
                   "fractured": [
                     "fractured.stat_1062208444",
-                    "fractured.stat_2866361420",
-                  ],
-                  "sanctum": [
-                    "sanctum.stat_1737465970",
                   ],
                 },
               },
@@ -1713,26 +1960,18 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
           "ids": {
             "crafted": [
               "crafted.stat_1062208444",
-              "crafted.stat_2866361420",
             ],
             "desecrated": [
               "desecrated.stat_1062208444",
-              "desecrated.stat_2866361420",
             ],
             "enchant": [
               "enchant.stat_1062208444",
-              "enchant.stat_2866361420",
             ],
             "explicit": [
               "explicit.stat_1062208444",
-              "explicit.stat_2866361420",
             ],
             "fractured": [
               "fractured.stat_1062208444",
-              "fractured.stat_2866361420",
-            ],
-            "sanctum": [
-              "sanctum.stat_1737465970",
             ],
           },
         },
@@ -1773,7 +2012,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                 },
                 "stat": {
                   "better": 1,
-                  "id": "base_physical_damage_reduction_rating",
+                  "id": "local_base_physical_damage_reduction_rating",
                   "matchers": [
                     {
                       "string": "# to Armour",
@@ -1784,18 +2023,12 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                     "ids": {
                       "desecrated": [
                         "desecrated.stat_3484657501",
-                        "desecrated.stat_809229260",
                       ],
                       "explicit": [
                         "explicit.stat_3484657501",
-                        "explicit.stat_809229260",
                       ],
                       "fractured": [
                         "fractured.stat_3484657501",
-                        "fractured.stat_809229260",
-                      ],
-                      "implicit": [
-                        "implicit.stat_809229260",
                       ],
                       "rune": [
                         "rune.stat_3484657501",
@@ -1834,26 +2067,18 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                     "ids": {
                       "crafted": [
                         "crafted.stat_1062208444",
-                        "crafted.stat_2866361420",
                       ],
                       "desecrated": [
                         "desecrated.stat_1062208444",
-                        "desecrated.stat_2866361420",
                       ],
                       "enchant": [
                         "enchant.stat_1062208444",
-                        "enchant.stat_2866361420",
                       ],
                       "explicit": [
                         "explicit.stat_1062208444",
-                        "explicit.stat_2866361420",
                       ],
                       "fractured": [
                         "fractured.stat_1062208444",
-                        "fractured.stat_2866361420",
-                      ],
-                      "sanctum": [
-                        "sanctum.stat_1737465970",
                       ],
                     },
                   },
@@ -1876,7 +2101,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
             },
             "stat": {
               "better": 1,
-              "id": "base_physical_damage_reduction_rating",
+              "id": "local_base_physical_damage_reduction_rating",
               "matchers": [
                 {
                   "string": "# to Armour",
@@ -1887,18 +2112,12 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                 "ids": {
                   "desecrated": [
                     "desecrated.stat_3484657501",
-                    "desecrated.stat_809229260",
                   ],
                   "explicit": [
                     "explicit.stat_3484657501",
-                    "explicit.stat_809229260",
                   ],
                   "fractured": [
                     "fractured.stat_3484657501",
-                    "fractured.stat_809229260",
-                  ],
-                  "implicit": [
-                    "implicit.stat_809229260",
                   ],
                   "rune": [
                     "rune.stat_3484657501",
@@ -1911,43 +2130,6 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
             },
           },
         },
-      ],
-      "stat": {
-        "better": 1,
-        "id": "base_physical_damage_reduction_rating",
-        "matchers": [
-          {
-            "string": "# to Armour",
-          },
-        ],
-        "ref": "# to Armour",
-        "trade": {
-          "ids": {
-            "desecrated": [
-              "desecrated.stat_3484657501",
-              "desecrated.stat_809229260",
-            ],
-            "explicit": [
-              "explicit.stat_3484657501",
-              "explicit.stat_809229260",
-            ],
-            "fractured": [
-              "fractured.stat_3484657501",
-              "fractured.stat_809229260",
-            ],
-            "implicit": [
-              "implicit.stat_809229260",
-            ],
-            "rune": [
-              "rune.stat_3484657501",
-            ],
-          },
-        },
-      },
-      "type": "explicit",
-    },
-    {
-      "sources": [
         {
           "contributes": {
             "max": 256,
@@ -1980,7 +2162,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                 },
                 "stat": {
                   "better": 1,
-                  "id": "base_physical_damage_reduction_rating",
+                  "id": "local_base_physical_damage_reduction_rating",
                   "matchers": [
                     {
                       "string": "# to Armour",
@@ -1991,18 +2173,12 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                     "ids": {
                       "desecrated": [
                         "desecrated.stat_3484657501",
-                        "desecrated.stat_809229260",
                       ],
                       "explicit": [
                         "explicit.stat_3484657501",
-                        "explicit.stat_809229260",
                       ],
                       "fractured": [
                         "fractured.stat_3484657501",
-                        "fractured.stat_809229260",
-                      ],
-                      "implicit": [
-                        "implicit.stat_809229260",
                       ],
                       "rune": [
                         "rune.stat_3484657501",
@@ -2028,7 +2204,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
             },
             "stat": {
               "better": 1,
-              "id": "base_physical_damage_reduction_rating",
+              "id": "local_base_physical_damage_reduction_rating",
               "matchers": [
                 {
                   "string": "# to Armour",
@@ -2039,18 +2215,12 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                 "ids": {
                   "desecrated": [
                     "desecrated.stat_3484657501",
-                    "desecrated.stat_809229260",
                   ],
                   "explicit": [
                     "explicit.stat_3484657501",
-                    "explicit.stat_809229260",
                   ],
                   "fractured": [
                     "fractured.stat_3484657501",
-                    "fractured.stat_809229260",
-                  ],
-                  "implicit": [
-                    "implicit.stat_809229260",
                   ],
                   "rune": [
                     "rune.stat_3484657501",
@@ -2066,7 +2236,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
       ],
       "stat": {
         "better": 1,
-        "id": "base_physical_damage_reduction_rating",
+        "id": "local_base_physical_damage_reduction_rating",
         "matchers": [
           {
             "string": "# to Armour",
@@ -2077,18 +2247,12 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
           "ids": {
             "desecrated": [
               "desecrated.stat_3484657501",
-              "desecrated.stat_809229260",
             ],
             "explicit": [
               "explicit.stat_3484657501",
-              "explicit.stat_809229260",
             ],
             "fractured": [
               "fractured.stat_3484657501",
-              "fractured.stat_809229260",
-            ],
-            "implicit": [
-              "implicit.stat_809229260",
             ],
             "rune": [
               "rune.stat_3484657501",
@@ -2096,7 +2260,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
           },
         },
       },
-      "type": "desecrated",
+      "type": "explicit",
     },
     {
       "sources": [
@@ -2431,7 +2595,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                 },
                 "stat": {
                   "better": 1,
-                  "id": "map_player_base_self_critical_strike_multiplier_-%",
+                  "id": "base_self_critical_strike_multiplier_-%",
                   "matchers": [
                     {
                       "string": "Hits against you have #% reduced Critical Damage Bonus",
@@ -2462,9 +2626,6 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                       "rune": [
                         "rune.stat_3855016469",
                       ],
-                      "sanctum": [
-                        "sanctum.stat_2948404493",
-                      ],
                     },
                   },
                 },
@@ -2486,7 +2647,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
             },
             "stat": {
               "better": 1,
-              "id": "map_player_base_self_critical_strike_multiplier_-%",
+              "id": "base_self_critical_strike_multiplier_-%",
               "matchers": [
                 {
                   "string": "Hits against you have #% reduced Critical Damage Bonus",
@@ -2517,9 +2678,6 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
                   "rune": [
                     "rune.stat_3855016469",
                   ],
-                  "sanctum": [
-                    "sanctum.stat_2948404493",
-                  ],
                 },
               },
             },
@@ -2531,7 +2689,7 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
       ],
       "stat": {
         "better": 1,
-        "id": "map_player_base_self_critical_strike_multiplier_-%",
+        "id": "base_self_critical_strike_multiplier_-%",
         "matchers": [
           {
             "string": "Hits against you have #% reduced Critical Damage Bonus",
@@ -2562,9 +2720,6 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
             "rune": [
               "rune.stat_3855016469",
             ],
-            "sanctum": [
-              "sanctum.stat_2948404493",
-            ],
           },
         },
       },
@@ -2575,13 +2730,1310 @@ Hits against you have 44(40-50)% reduced Critical Damage Bonus
 }
 `;
 
+exports[`parseClipboard golden fixtures > parses rare-crossbow-hyphen.txt 1`] = `
+{
+  "augmentSockets": {
+    "augments": [
+      null,
+      null,
+    ],
+    "available": 2,
+    "current": 2,
+    "empty": 2,
+    "normal": 2,
+  },
+  "baseType": "Piercing Crossbow",
+  "category": "Crossbow",
+  "influences": [],
+  "info": {
+    "craftable": {
+      "category": "Crossbow",
+    },
+    "h": 4,
+    "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9Ud29IYW5kV2VhcG9ucy9Dcm9zc2Jvd3MvMkhDcm9zc2JvdzEwIiwidyI6MiwiaCI6NCwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/a5bf71456e/2HCrossbow10.png",
+    "name": "Piercing Crossbow",
+    "namespace": "ITEM",
+    "refName": "Piercing Crossbow",
+    "tags": [
+      "karui_basetype",
+    ],
+    "w": 2,
+  },
+  "infoVariants": [
+    {
+      "craftable": {
+        "category": "Crossbow",
+      },
+      "h": 4,
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9Ud29IYW5kV2VhcG9ucy9Dcm9zc2Jvd3MvMkhDcm9zc2JvdzEwIiwidyI6MiwiaCI6NCwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/a5bf71456e/2HCrossbow10.png",
+      "name": "Piercing Crossbow",
+      "namespace": "ITEM",
+      "refName": "Piercing Crossbow",
+      "tags": [
+        "karui_basetype",
+      ],
+      "w": 2,
+    },
+  ],
+  "isUnidentified": false,
+  "itemLevel": 73,
+  "name": "Sol Core",
+  "newMods": [
+    {
+      "info": {
+        "generation": undefined,
+        "name": undefined,
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [],
+        "tier": undefined,
+        "type": "implicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": false,
+            "legacy": undefined,
+            "max": 1,
+            "min": 1,
+            "option": 1,
+            "unscalable": false,
+            "value": 1,
+          },
+          "stat": {
+            "better": 1,
+            "id": "crossbow_bolt_additional_number_of_targets_to_pierce",
+            "matchers": [
+              {
+                "string": "Bolts Pierce # additional targets",
+              },
+              {
+                "string": "Bolts Pierce # additional target",
+                "value": 1,
+              },
+            ],
+            "ref": "Bolts Pierce # additional target",
+            "trade": {
+              "ids": {
+                "implicit": [
+                  "implicit.stat_850366087",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "string": "Bolts Pierce # additional target",
+            "value": 1,
+          },
+        },
+      ],
+    },
+    {
+      "info": {
+        "generation": "prefix",
+        "name": "Icy",
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [
+          "Damage",
+          "Elemental",
+          "Cold",
+          "Attack",
+        ],
+        "tier": 8,
+        "type": "explicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": false,
+            "legacy": undefined,
+            "max": 17.5,
+            "min": 11.5,
+            "option": undefined,
+            "unscalable": false,
+            "value": 14,
+          },
+          "stat": {
+            "better": 1,
+            "id": "local_minimum_added_cold_damage",
+            "matchers": [
+              {
+                "string": "Adds # to # Cold Damage",
+              },
+            ],
+            "ref": "Adds # to # Cold Damage",
+            "trade": {
+              "ids": {
+                "crafted": [
+                  "crafted.stat_1037193709",
+                ],
+                "desecrated": [
+                  "desecrated.stat_1037193709",
+                ],
+                "enchant": [
+                  "enchant.stat_1037193709",
+                ],
+                "explicit": [
+                  "explicit.stat_1037193709",
+                ],
+                "fractured": [
+                  "fractured.stat_1037193709",
+                ],
+                "rune": [
+                  "rune.stat_1037193709",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "string": "Adds # to # Cold Damage",
+          },
+        },
+      ],
+    },
+    {
+      "info": {
+        "generation": "prefix",
+        "name": "Burning",
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [
+          "Damage",
+          "Elemental",
+          "Fire",
+          "Attack",
+        ],
+        "tier": 7,
+        "type": "explicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": false,
+            "legacy": undefined,
+            "max": 32,
+            "min": 22,
+            "option": undefined,
+            "unscalable": false,
+            "value": 25,
+          },
+          "stat": {
+            "better": 1,
+            "id": "local_minimum_added_fire_damage",
+            "matchers": [
+              {
+                "string": "Adds # to # Fire Damage",
+              },
+            ],
+            "ref": "Adds # to # Fire Damage",
+            "trade": {
+              "ids": {
+                "crafted": [
+                  "crafted.stat_709508406",
+                ],
+                "desecrated": [
+                  "desecrated.stat_709508406",
+                ],
+                "enchant": [
+                  "enchant.stat_709508406",
+                ],
+                "explicit": [
+                  "explicit.stat_709508406",
+                ],
+                "fractured": [
+                  "fractured.stat_709508406",
+                ],
+                "rune": [
+                  "rune.stat_709508406",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "string": "Adds # to # Fire Damage",
+          },
+        },
+      ],
+    },
+    {
+      "info": {
+        "generation": "suffix",
+        "name": "of the Remora",
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [
+          "Life",
+          "Physical",
+          "Attack",
+        ],
+        "tier": 3,
+        "type": "explicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": true,
+            "legacy": undefined,
+            "max": 7.9,
+            "min": 7,
+            "option": undefined,
+            "unscalable": false,
+            "value": 7.51,
+          },
+          "stat": {
+            "better": 1,
+            "dp": true,
+            "id": "local_life_leech_from_physical_damage_permyriad",
+            "matchers": [
+              {
+                "string": "Leeches #% of Physical Damage as Life",
+              },
+            ],
+            "ref": "Leeches #% of Physical Damage as Life",
+            "trade": {
+              "ids": {
+                "desecrated": [
+                  "desecrated.stat_55876295",
+                ],
+                "explicit": [
+                  "explicit.stat_55876295",
+                ],
+                "fractured": [
+                  "fractured.stat_55876295",
+                ],
+                "implicit": [
+                  "implicit.stat_55876295",
+                ],
+                "rune": [
+                  "rune.stat_55876295",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "string": "Leeches #% of Physical Damage as Life",
+          },
+        },
+      ],
+    },
+    {
+      "info": {
+        "generation": "suffix",
+        "name": "of the Proficient",
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [],
+        "tier": 1,
+        "type": "explicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": false,
+            "legacy": undefined,
+            "max": -35,
+            "min": -35,
+            "option": undefined,
+            "unscalable": false,
+            "value": -35,
+          },
+          "stat": {
+            "better": -1,
+            "id": "local_attribute_requirements_+%",
+            "matchers": [
+              {
+                "string": "#% increased Attribute Requirements",
+              },
+              {
+                "negate": true,
+                "string": "#% reduced Attribute Requirements",
+              },
+            ],
+            "ref": "#% increased Attribute Requirements",
+            "trade": {
+              "ids": {
+                "desecrated": [
+                  "desecrated.stat_3639275092",
+                ],
+                "enchant": [
+                  "enchant.stat_3639275092",
+                ],
+                "explicit": [
+                  "explicit.stat_3639275092",
+                ],
+                "fractured": [
+                  "fractured.stat_3639275092",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "negate": true,
+            "string": "#% reduced Attribute Requirements",
+          },
+        },
+      ],
+    },
+    {
+      "info": {
+        "generation": "suffix",
+        "name": "of the Marksman",
+        "rank": undefined,
+        "rollIncr": undefined,
+        "tags": [],
+        "tier": 2,
+        "type": "explicit",
+      },
+      "stats": [
+        {
+          "roll": {
+            "dp": false,
+            "legacy": undefined,
+            "max": 4,
+            "min": 4,
+            "option": undefined,
+            "unscalable": false,
+            "value": 4,
+          },
+          "stat": {
+            "better": 1,
+            "id": "projectile_skill_gem_level_+",
+            "matchers": [
+              {
+                "string": "# to Level of all Projectile Skills",
+              },
+            ],
+            "ref": "# to Level of all Projectile Skills",
+            "trade": {
+              "ids": {
+                "desecrated": [
+                  "desecrated.stat_1202301673",
+                ],
+                "explicit": [
+                  "explicit.stat_1202301673",
+                ],
+                "fractured": [
+                  "fractured.stat_1202301673",
+                ],
+              },
+            },
+          },
+          "translation": {
+            "string": "# to Level of all Projectile Skills",
+          },
+        },
+      ],
+    },
+  ],
+  "rarity": "Rare",
+  "rawText": "Item Class: Crossbows
+Rarity: Rare
+Sol Core
+Piercing Crossbow
+--------
+Physical Damage: 17-78
+Elemental Damage: 23-27 (fire), 10-18 (cold)
+Critical Hit Chance: 8.50%
+Attacks per Second: 1.55
+Reload Time: 0.85
+--------
+Requires: Level 50, 93 (augmented) Str, 93 (augmented) Dex
+--------
+Sockets: S S 
+--------
+Item Level: 73
+--------
+{ Implicit Modifier }
+Bolts Pierce 1 additional target
+--------
+{ Prefix Modifier "Icy" (Tier: 8) - Damage, Elemental, Cold, Attack }
+Adds 10(9-13) to 18(14-22) Cold Damage
+{ Prefix Modifier "Burning" (Tier: 7) - Damage, Elemental, Fire, Attack }
+Adds 23(17-25) to 27(27-39) Fire Damage
+{ Suffix Modifier "of the Remora" (Tier: 3) - Life, Physical, Attack }
+Leeches 7.51(7-7.9)% of Physical Damage as Life
+{ Suffix Modifier "of the Proficient" (Tier: 1) }
+35% reduced Attribute Requirements
+{ Suffix Modifier "of the Marksman" (Tier: 2) }
++4 to Level of all Projectile Skills
+",
+  "requires": {
+    "dex": 93,
+    "int": 0,
+    "level": 50,
+    "str": 93,
+  },
+  "statsByType": [
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": 1,
+            "min": 1,
+            "option": 1,
+            "value": 1,
+          },
+          "modifier": {
+            "info": {
+              "generation": undefined,
+              "name": undefined,
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [],
+              "tier": undefined,
+              "type": "implicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": false,
+                  "legacy": undefined,
+                  "max": 1,
+                  "min": 1,
+                  "option": 1,
+                  "unscalable": false,
+                  "value": 1,
+                },
+                "stat": {
+                  "better": 1,
+                  "id": "crossbow_bolt_additional_number_of_targets_to_pierce",
+                  "matchers": [
+                    {
+                      "string": "Bolts Pierce # additional targets",
+                    },
+                    {
+                      "string": "Bolts Pierce # additional target",
+                      "value": 1,
+                    },
+                  ],
+                  "ref": "Bolts Pierce # additional target",
+                  "trade": {
+                    "ids": {
+                      "implicit": [
+                        "implicit.stat_850366087",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "string": "Bolts Pierce # additional target",
+                  "value": 1,
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": false,
+              "legacy": undefined,
+              "max": 1,
+              "min": 1,
+              "option": 1,
+              "unscalable": false,
+              "value": 1,
+            },
+            "stat": {
+              "better": 1,
+              "id": "crossbow_bolt_additional_number_of_targets_to_pierce",
+              "matchers": [
+                {
+                  "string": "Bolts Pierce # additional targets",
+                },
+                {
+                  "string": "Bolts Pierce # additional target",
+                  "value": 1,
+                },
+              ],
+              "ref": "Bolts Pierce # additional target",
+              "trade": {
+                "ids": {
+                  "implicit": [
+                    "implicit.stat_850366087",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "string": "Bolts Pierce # additional target",
+              "value": 1,
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": 1,
+        "id": "crossbow_bolt_additional_number_of_targets_to_pierce",
+        "matchers": [
+          {
+            "string": "Bolts Pierce # additional targets",
+          },
+          {
+            "string": "Bolts Pierce # additional target",
+            "value": 1,
+          },
+        ],
+        "ref": "Bolts Pierce # additional target",
+        "trade": {
+          "ids": {
+            "implicit": [
+              "implicit.stat_850366087",
+            ],
+          },
+        },
+      },
+      "type": "implicit",
+    },
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": 17.5,
+            "min": 11.5,
+            "option": undefined,
+            "value": 14,
+          },
+          "modifier": {
+            "info": {
+              "generation": "prefix",
+              "name": "Icy",
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [
+                "Damage",
+                "Elemental",
+                "Cold",
+                "Attack",
+              ],
+              "tier": 8,
+              "type": "explicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": false,
+                  "legacy": undefined,
+                  "max": 17.5,
+                  "min": 11.5,
+                  "option": undefined,
+                  "unscalable": false,
+                  "value": 14,
+                },
+                "stat": {
+                  "better": 1,
+                  "id": "local_minimum_added_cold_damage",
+                  "matchers": [
+                    {
+                      "string": "Adds # to # Cold Damage",
+                    },
+                  ],
+                  "ref": "Adds # to # Cold Damage",
+                  "trade": {
+                    "ids": {
+                      "crafted": [
+                        "crafted.stat_1037193709",
+                      ],
+                      "desecrated": [
+                        "desecrated.stat_1037193709",
+                      ],
+                      "enchant": [
+                        "enchant.stat_1037193709",
+                      ],
+                      "explicit": [
+                        "explicit.stat_1037193709",
+                      ],
+                      "fractured": [
+                        "fractured.stat_1037193709",
+                      ],
+                      "rune": [
+                        "rune.stat_1037193709",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "string": "Adds # to # Cold Damage",
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": false,
+              "legacy": undefined,
+              "max": 17.5,
+              "min": 11.5,
+              "option": undefined,
+              "unscalable": false,
+              "value": 14,
+            },
+            "stat": {
+              "better": 1,
+              "id": "local_minimum_added_cold_damage",
+              "matchers": [
+                {
+                  "string": "Adds # to # Cold Damage",
+                },
+              ],
+              "ref": "Adds # to # Cold Damage",
+              "trade": {
+                "ids": {
+                  "crafted": [
+                    "crafted.stat_1037193709",
+                  ],
+                  "desecrated": [
+                    "desecrated.stat_1037193709",
+                  ],
+                  "enchant": [
+                    "enchant.stat_1037193709",
+                  ],
+                  "explicit": [
+                    "explicit.stat_1037193709",
+                  ],
+                  "fractured": [
+                    "fractured.stat_1037193709",
+                  ],
+                  "rune": [
+                    "rune.stat_1037193709",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "string": "Adds # to # Cold Damage",
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": 1,
+        "id": "local_minimum_added_cold_damage",
+        "matchers": [
+          {
+            "string": "Adds # to # Cold Damage",
+          },
+        ],
+        "ref": "Adds # to # Cold Damage",
+        "trade": {
+          "ids": {
+            "crafted": [
+              "crafted.stat_1037193709",
+            ],
+            "desecrated": [
+              "desecrated.stat_1037193709",
+            ],
+            "enchant": [
+              "enchant.stat_1037193709",
+            ],
+            "explicit": [
+              "explicit.stat_1037193709",
+            ],
+            "fractured": [
+              "fractured.stat_1037193709",
+            ],
+            "rune": [
+              "rune.stat_1037193709",
+            ],
+          },
+        },
+      },
+      "type": "explicit",
+    },
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": 32,
+            "min": 22,
+            "option": undefined,
+            "value": 25,
+          },
+          "modifier": {
+            "info": {
+              "generation": "prefix",
+              "name": "Burning",
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [
+                "Damage",
+                "Elemental",
+                "Fire",
+                "Attack",
+              ],
+              "tier": 7,
+              "type": "explicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": false,
+                  "legacy": undefined,
+                  "max": 32,
+                  "min": 22,
+                  "option": undefined,
+                  "unscalable": false,
+                  "value": 25,
+                },
+                "stat": {
+                  "better": 1,
+                  "id": "local_minimum_added_fire_damage",
+                  "matchers": [
+                    {
+                      "string": "Adds # to # Fire Damage",
+                    },
+                  ],
+                  "ref": "Adds # to # Fire Damage",
+                  "trade": {
+                    "ids": {
+                      "crafted": [
+                        "crafted.stat_709508406",
+                      ],
+                      "desecrated": [
+                        "desecrated.stat_709508406",
+                      ],
+                      "enchant": [
+                        "enchant.stat_709508406",
+                      ],
+                      "explicit": [
+                        "explicit.stat_709508406",
+                      ],
+                      "fractured": [
+                        "fractured.stat_709508406",
+                      ],
+                      "rune": [
+                        "rune.stat_709508406",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "string": "Adds # to # Fire Damage",
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": false,
+              "legacy": undefined,
+              "max": 32,
+              "min": 22,
+              "option": undefined,
+              "unscalable": false,
+              "value": 25,
+            },
+            "stat": {
+              "better": 1,
+              "id": "local_minimum_added_fire_damage",
+              "matchers": [
+                {
+                  "string": "Adds # to # Fire Damage",
+                },
+              ],
+              "ref": "Adds # to # Fire Damage",
+              "trade": {
+                "ids": {
+                  "crafted": [
+                    "crafted.stat_709508406",
+                  ],
+                  "desecrated": [
+                    "desecrated.stat_709508406",
+                  ],
+                  "enchant": [
+                    "enchant.stat_709508406",
+                  ],
+                  "explicit": [
+                    "explicit.stat_709508406",
+                  ],
+                  "fractured": [
+                    "fractured.stat_709508406",
+                  ],
+                  "rune": [
+                    "rune.stat_709508406",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "string": "Adds # to # Fire Damage",
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": 1,
+        "id": "local_minimum_added_fire_damage",
+        "matchers": [
+          {
+            "string": "Adds # to # Fire Damage",
+          },
+        ],
+        "ref": "Adds # to # Fire Damage",
+        "trade": {
+          "ids": {
+            "crafted": [
+              "crafted.stat_709508406",
+            ],
+            "desecrated": [
+              "desecrated.stat_709508406",
+            ],
+            "enchant": [
+              "enchant.stat_709508406",
+            ],
+            "explicit": [
+              "explicit.stat_709508406",
+            ],
+            "fractured": [
+              "fractured.stat_709508406",
+            ],
+            "rune": [
+              "rune.stat_709508406",
+            ],
+          },
+        },
+      },
+      "type": "explicit",
+    },
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": 7.9,
+            "min": 7,
+            "option": undefined,
+            "value": 7.51,
+          },
+          "modifier": {
+            "info": {
+              "generation": "suffix",
+              "name": "of the Remora",
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [
+                "Life",
+                "Physical",
+                "Attack",
+              ],
+              "tier": 3,
+              "type": "explicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": true,
+                  "legacy": undefined,
+                  "max": 7.9,
+                  "min": 7,
+                  "option": undefined,
+                  "unscalable": false,
+                  "value": 7.51,
+                },
+                "stat": {
+                  "better": 1,
+                  "dp": true,
+                  "id": "local_life_leech_from_physical_damage_permyriad",
+                  "matchers": [
+                    {
+                      "string": "Leeches #% of Physical Damage as Life",
+                    },
+                  ],
+                  "ref": "Leeches #% of Physical Damage as Life",
+                  "trade": {
+                    "ids": {
+                      "desecrated": [
+                        "desecrated.stat_55876295",
+                      ],
+                      "explicit": [
+                        "explicit.stat_55876295",
+                      ],
+                      "fractured": [
+                        "fractured.stat_55876295",
+                      ],
+                      "implicit": [
+                        "implicit.stat_55876295",
+                      ],
+                      "rune": [
+                        "rune.stat_55876295",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "string": "Leeches #% of Physical Damage as Life",
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": true,
+              "legacy": undefined,
+              "max": 7.9,
+              "min": 7,
+              "option": undefined,
+              "unscalable": false,
+              "value": 7.51,
+            },
+            "stat": {
+              "better": 1,
+              "dp": true,
+              "id": "local_life_leech_from_physical_damage_permyriad",
+              "matchers": [
+                {
+                  "string": "Leeches #% of Physical Damage as Life",
+                },
+              ],
+              "ref": "Leeches #% of Physical Damage as Life",
+              "trade": {
+                "ids": {
+                  "desecrated": [
+                    "desecrated.stat_55876295",
+                  ],
+                  "explicit": [
+                    "explicit.stat_55876295",
+                  ],
+                  "fractured": [
+                    "fractured.stat_55876295",
+                  ],
+                  "implicit": [
+                    "implicit.stat_55876295",
+                  ],
+                  "rune": [
+                    "rune.stat_55876295",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "string": "Leeches #% of Physical Damage as Life",
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": 1,
+        "dp": true,
+        "id": "local_life_leech_from_physical_damage_permyriad",
+        "matchers": [
+          {
+            "string": "Leeches #% of Physical Damage as Life",
+          },
+        ],
+        "ref": "Leeches #% of Physical Damage as Life",
+        "trade": {
+          "ids": {
+            "desecrated": [
+              "desecrated.stat_55876295",
+            ],
+            "explicit": [
+              "explicit.stat_55876295",
+            ],
+            "fractured": [
+              "fractured.stat_55876295",
+            ],
+            "implicit": [
+              "implicit.stat_55876295",
+            ],
+            "rune": [
+              "rune.stat_55876295",
+            ],
+          },
+        },
+      },
+      "type": "explicit",
+    },
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": -35,
+            "min": -35,
+            "option": undefined,
+            "value": -35,
+          },
+          "modifier": {
+            "info": {
+              "generation": "suffix",
+              "name": "of the Proficient",
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [],
+              "tier": 1,
+              "type": "explicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": false,
+                  "legacy": undefined,
+                  "max": -35,
+                  "min": -35,
+                  "option": undefined,
+                  "unscalable": false,
+                  "value": -35,
+                },
+                "stat": {
+                  "better": -1,
+                  "id": "local_attribute_requirements_+%",
+                  "matchers": [
+                    {
+                      "string": "#% increased Attribute Requirements",
+                    },
+                    {
+                      "negate": true,
+                      "string": "#% reduced Attribute Requirements",
+                    },
+                  ],
+                  "ref": "#% increased Attribute Requirements",
+                  "trade": {
+                    "ids": {
+                      "desecrated": [
+                        "desecrated.stat_3639275092",
+                      ],
+                      "enchant": [
+                        "enchant.stat_3639275092",
+                      ],
+                      "explicit": [
+                        "explicit.stat_3639275092",
+                      ],
+                      "fractured": [
+                        "fractured.stat_3639275092",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "negate": true,
+                  "string": "#% reduced Attribute Requirements",
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": false,
+              "legacy": undefined,
+              "max": -35,
+              "min": -35,
+              "option": undefined,
+              "unscalable": false,
+              "value": -35,
+            },
+            "stat": {
+              "better": -1,
+              "id": "local_attribute_requirements_+%",
+              "matchers": [
+                {
+                  "string": "#% increased Attribute Requirements",
+                },
+                {
+                  "negate": true,
+                  "string": "#% reduced Attribute Requirements",
+                },
+              ],
+              "ref": "#% increased Attribute Requirements",
+              "trade": {
+                "ids": {
+                  "desecrated": [
+                    "desecrated.stat_3639275092",
+                  ],
+                  "enchant": [
+                    "enchant.stat_3639275092",
+                  ],
+                  "explicit": [
+                    "explicit.stat_3639275092",
+                  ],
+                  "fractured": [
+                    "fractured.stat_3639275092",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "negate": true,
+              "string": "#% reduced Attribute Requirements",
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": -1,
+        "id": "local_attribute_requirements_+%",
+        "matchers": [
+          {
+            "string": "#% increased Attribute Requirements",
+          },
+          {
+            "negate": true,
+            "string": "#% reduced Attribute Requirements",
+          },
+        ],
+        "ref": "#% increased Attribute Requirements",
+        "trade": {
+          "ids": {
+            "desecrated": [
+              "desecrated.stat_3639275092",
+            ],
+            "enchant": [
+              "enchant.stat_3639275092",
+            ],
+            "explicit": [
+              "explicit.stat_3639275092",
+            ],
+            "fractured": [
+              "fractured.stat_3639275092",
+            ],
+          },
+        },
+      },
+      "type": "explicit",
+    },
+    {
+      "sources": [
+        {
+          "contributes": {
+            "max": 4,
+            "min": 4,
+            "option": undefined,
+            "value": 4,
+          },
+          "modifier": {
+            "info": {
+              "generation": "suffix",
+              "name": "of the Marksman",
+              "rank": undefined,
+              "rollIncr": undefined,
+              "tags": [],
+              "tier": 2,
+              "type": "explicit",
+            },
+            "stats": [
+              {
+                "roll": {
+                  "dp": false,
+                  "legacy": undefined,
+                  "max": 4,
+                  "min": 4,
+                  "option": undefined,
+                  "unscalable": false,
+                  "value": 4,
+                },
+                "stat": {
+                  "better": 1,
+                  "id": "projectile_skill_gem_level_+",
+                  "matchers": [
+                    {
+                      "string": "# to Level of all Projectile Skills",
+                    },
+                  ],
+                  "ref": "# to Level of all Projectile Skills",
+                  "trade": {
+                    "ids": {
+                      "desecrated": [
+                        "desecrated.stat_1202301673",
+                      ],
+                      "explicit": [
+                        "explicit.stat_1202301673",
+                      ],
+                      "fractured": [
+                        "fractured.stat_1202301673",
+                      ],
+                    },
+                  },
+                },
+                "translation": {
+                  "string": "# to Level of all Projectile Skills",
+                },
+              },
+            ],
+          },
+          "stat": {
+            "roll": {
+              "dp": false,
+              "legacy": undefined,
+              "max": 4,
+              "min": 4,
+              "option": undefined,
+              "unscalable": false,
+              "value": 4,
+            },
+            "stat": {
+              "better": 1,
+              "id": "projectile_skill_gem_level_+",
+              "matchers": [
+                {
+                  "string": "# to Level of all Projectile Skills",
+                },
+              ],
+              "ref": "# to Level of all Projectile Skills",
+              "trade": {
+                "ids": {
+                  "desecrated": [
+                    "desecrated.stat_1202301673",
+                  ],
+                  "explicit": [
+                    "explicit.stat_1202301673",
+                  ],
+                  "fractured": [
+                    "fractured.stat_1202301673",
+                  ],
+                },
+              },
+            },
+            "translation": {
+              "string": "# to Level of all Projectile Skills",
+            },
+          },
+        },
+      ],
+      "stat": {
+        "better": 1,
+        "id": "projectile_skill_gem_level_+",
+        "matchers": [
+          {
+            "string": "# to Level of all Projectile Skills",
+          },
+        ],
+        "ref": "# to Level of all Projectile Skills",
+        "trade": {
+          "ids": {
+            "desecrated": [
+              "desecrated.stat_1202301673",
+            ],
+            "explicit": [
+              "explicit.stat_1202301673",
+            ],
+            "fractured": [
+              "fractured.stat_1202301673",
+            ],
+          },
+        },
+      },
+      "type": "explicit",
+    },
+  ],
+  "unknownModifiers": [],
+  "weaponAS": 1.55,
+  "weaponCOLD": 14,
+  "weaponCRIT": 8.5,
+  "weaponELEMENTAL": 39,
+  "weaponFIRE": 25,
+  "weaponPHYSICAL": 47.5,
+  "weaponRELOAD": 0.85,
+}
+`;
+
 exports[`parseClipboard golden fixtures > parses rare-gloves-advanced.txt 1`] = `
 {
   "armourEV": 769,
   "armourRW": 34,
   "augmentSockets": {
+    "augments": [
+      null,
+    ],
+    "available": 1,
     "current": 1,
-    "empty": 0,
+    "empty": 1,
     "normal": 1,
   },
   "basePercentile": 0,
@@ -2591,8 +4043,8 @@ exports[`parseClipboard golden fixtures > parses rare-gloves-advanced.txt 1`] = 
   "info": {
     "armour": {
       "ev": [
-        133,
-        133,
+        139,
+        139,
       ],
     },
     "craftable": {
@@ -2613,8 +4065,8 @@ exports[`parseClipboard golden fixtures > parses rare-gloves-advanced.txt 1`] = 
     {
       "armour": {
         "ev": [
-          133,
-          133,
+          139,
+          139,
         ],
       },
       "craftable": {
@@ -2632,7 +4084,6 @@ exports[`parseClipboard golden fixtures > parses rare-gloves-advanced.txt 1`] = 
       "w": 2,
     },
   ],
-  "isCorrupted": false,
   "isUnidentified": false,
   "itemLevel": 80,
   "name": "Storm Caress",
@@ -2734,26 +4185,18 @@ exports[`parseClipboard golden fixtures > parses rare-gloves-advanced.txt 1`] = 
               "ids": {
                 "crafted": [
                   "crafted.stat_124859000",
-                  "crafted.stat_2106365538",
                 ],
                 "desecrated": [
                   "desecrated.stat_124859000",
-                  "desecrated.stat_2106365538",
                 ],
                 "enchant": [
                   "enchant.stat_124859000",
-                  "enchant.stat_2106365538",
                 ],
                 "explicit": [
                   "explicit.stat_124859000",
-                  "explicit.stat_2106365538",
                 ],
                 "fractured": [
                   "fractured.stat_124859000",
-                  "fractured.stat_2106365538",
-                ],
-                "sanctum": [
-                  "sanctum.stat_3882471944",
                 ],
               },
             },
@@ -2805,26 +4248,18 @@ exports[`parseClipboard golden fixtures > parses rare-gloves-advanced.txt 1`] = 
               "ids": {
                 "crafted": [
                   "crafted.stat_124859000",
-                  "crafted.stat_2106365538",
                 ],
                 "desecrated": [
                   "desecrated.stat_124859000",
-                  "desecrated.stat_2106365538",
                 ],
                 "enchant": [
                   "enchant.stat_124859000",
-                  "enchant.stat_2106365538",
                 ],
                 "explicit": [
                   "explicit.stat_124859000",
-                  "explicit.stat_2106365538",
                 ],
                 "fractured": [
                   "fractured.stat_124859000",
-                  "fractured.stat_2106365538",
-                ],
-                "sanctum": [
-                  "sanctum.stat_3882471944",
                 ],
               },
             },
@@ -2919,15 +4354,12 @@ exports[`parseClipboard golden fixtures > parses rare-gloves-advanced.txt 1`] = 
             "trade": {
               "ids": {
                 "desecrated": [
-                  "desecrated.stat_2144192055",
                   "desecrated.stat_53045048",
                 ],
                 "explicit": [
-                  "explicit.stat_2144192055",
                   "explicit.stat_53045048",
                 ],
                 "fractured": [
-                  "fractured.stat_2144192055",
                   "fractured.stat_53045048",
                 ],
                 "rune": [
@@ -3374,26 +4806,18 @@ Leech 8.41(8-8.9)% of Physical Attack Damage as Life
                     "ids": {
                       "crafted": [
                         "crafted.stat_124859000",
-                        "crafted.stat_2106365538",
                       ],
                       "desecrated": [
                         "desecrated.stat_124859000",
-                        "desecrated.stat_2106365538",
                       ],
                       "enchant": [
                         "enchant.stat_124859000",
-                        "enchant.stat_2106365538",
                       ],
                       "explicit": [
                         "explicit.stat_124859000",
-                        "explicit.stat_2106365538",
                       ],
                       "fractured": [
                         "fractured.stat_124859000",
-                        "fractured.stat_2106365538",
-                      ],
-                      "sanctum": [
-                        "sanctum.stat_3882471944",
                       ],
                     },
                   },
@@ -3431,26 +4855,18 @@ Leech 8.41(8-8.9)% of Physical Attack Damage as Life
                 "ids": {
                   "crafted": [
                     "crafted.stat_124859000",
-                    "crafted.stat_2106365538",
                   ],
                   "desecrated": [
                     "desecrated.stat_124859000",
-                    "desecrated.stat_2106365538",
                   ],
                   "enchant": [
                     "enchant.stat_124859000",
-                    "enchant.stat_2106365538",
                   ],
                   "explicit": [
                     "explicit.stat_124859000",
-                    "explicit.stat_2106365538",
                   ],
                   "fractured": [
                     "fractured.stat_124859000",
-                    "fractured.stat_2106365538",
-                  ],
-                  "sanctum": [
-                    "sanctum.stat_3882471944",
                   ],
                 },
               },
@@ -3508,26 +4924,18 @@ Leech 8.41(8-8.9)% of Physical Attack Damage as Life
                     "ids": {
                       "crafted": [
                         "crafted.stat_124859000",
-                        "crafted.stat_2106365538",
                       ],
                       "desecrated": [
                         "desecrated.stat_124859000",
-                        "desecrated.stat_2106365538",
                       ],
                       "enchant": [
                         "enchant.stat_124859000",
-                        "enchant.stat_2106365538",
                       ],
                       "explicit": [
                         "explicit.stat_124859000",
-                        "explicit.stat_2106365538",
                       ],
                       "fractured": [
                         "fractured.stat_124859000",
-                        "fractured.stat_2106365538",
-                      ],
-                      "sanctum": [
-                        "sanctum.stat_3882471944",
                       ],
                     },
                   },
@@ -3614,26 +5022,18 @@ Leech 8.41(8-8.9)% of Physical Attack Damage as Life
                 "ids": {
                   "crafted": [
                     "crafted.stat_124859000",
-                    "crafted.stat_2106365538",
                   ],
                   "desecrated": [
                     "desecrated.stat_124859000",
-                    "desecrated.stat_2106365538",
                   ],
                   "enchant": [
                     "enchant.stat_124859000",
-                    "enchant.stat_2106365538",
                   ],
                   "explicit": [
                     "explicit.stat_124859000",
-                    "explicit.stat_2106365538",
                   ],
                   "fractured": [
                     "fractured.stat_124859000",
-                    "fractured.stat_2106365538",
-                  ],
-                  "sanctum": [
-                    "sanctum.stat_3882471944",
                   ],
                 },
               },
@@ -3661,26 +5061,18 @@ Leech 8.41(8-8.9)% of Physical Attack Damage as Life
           "ids": {
             "crafted": [
               "crafted.stat_124859000",
-              "crafted.stat_2106365538",
             ],
             "desecrated": [
               "desecrated.stat_124859000",
-              "desecrated.stat_2106365538",
             ],
             "enchant": [
               "enchant.stat_124859000",
-              "enchant.stat_2106365538",
             ],
             "explicit": [
               "explicit.stat_124859000",
-              "explicit.stat_2106365538",
             ],
             "fractured": [
               "fractured.stat_124859000",
-              "fractured.stat_2106365538",
-            ],
-            "sanctum": [
-              "sanctum.stat_3882471944",
             ],
           },
         },
@@ -3737,26 +5129,18 @@ Leech 8.41(8-8.9)% of Physical Attack Damage as Life
                     "ids": {
                       "crafted": [
                         "crafted.stat_124859000",
-                        "crafted.stat_2106365538",
                       ],
                       "desecrated": [
                         "desecrated.stat_124859000",
-                        "desecrated.stat_2106365538",
                       ],
                       "enchant": [
                         "enchant.stat_124859000",
-                        "enchant.stat_2106365538",
                       ],
                       "explicit": [
                         "explicit.stat_124859000",
-                        "explicit.stat_2106365538",
                       ],
                       "fractured": [
                         "fractured.stat_124859000",
-                        "fractured.stat_2106365538",
-                      ],
-                      "sanctum": [
-                        "sanctum.stat_3882471944",
                       ],
                     },
                   },
@@ -3948,15 +5332,12 @@ Leech 8.41(8-8.9)% of Physical Attack Damage as Life
                   "trade": {
                     "ids": {
                       "desecrated": [
-                        "desecrated.stat_2144192055",
                         "desecrated.stat_53045048",
                       ],
                       "explicit": [
-                        "explicit.stat_2144192055",
                         "explicit.stat_53045048",
                       ],
                       "fractured": [
-                        "fractured.stat_2144192055",
                         "fractured.stat_53045048",
                       ],
                       "rune": [
@@ -3993,15 +5374,12 @@ Leech 8.41(8-8.9)% of Physical Attack Damage as Life
               "trade": {
                 "ids": {
                   "desecrated": [
-                    "desecrated.stat_2144192055",
                     "desecrated.stat_53045048",
                   ],
                   "explicit": [
-                    "explicit.stat_2144192055",
                     "explicit.stat_53045048",
                   ],
                   "fractured": [
-                    "fractured.stat_2144192055",
                     "fractured.stat_53045048",
                   ],
                   "rune": [
@@ -4028,15 +5406,12 @@ Leech 8.41(8-8.9)% of Physical Attack Damage as Life
         "trade": {
           "ids": {
             "desecrated": [
-              "desecrated.stat_2144192055",
               "desecrated.stat_53045048",
             ],
             "explicit": [
-              "explicit.stat_2144192055",
               "explicit.stat_53045048",
             ],
             "fractured": [
-              "fractured.stat_2144192055",
               "fractured.stat_53045048",
             ],
             "rune": [
@@ -4557,7 +5932,6 @@ exports[`parseClipboard golden fixtures > parses unique.txt 1`] = `
       "w": 2,
     },
   ],
-  "isCorrupted": false,
   "isUnidentified": false,
   "itemLevel": 81,
   "name": "The Eternal Spark",
@@ -4779,6 +6153,9 @@ exports[`parseClipboard golden fixtures > parses unique.txt 1`] = `
             "ref": "#% to Maximum Lightning Resistance",
             "trade": {
               "ids": {
+                "crafted": [
+                  "crafted.stat_1011760251",
+                ],
                 "desecrated": [
                   "desecrated.stat_1011760251",
                 ],
@@ -5396,6 +6773,9 @@ her motionless dance the pulse of bliss
                   "ref": "#% to Maximum Lightning Resistance",
                   "trade": {
                     "ids": {
+                      "crafted": [
+                        "crafted.stat_1011760251",
+                      ],
                       "desecrated": [
                         "desecrated.stat_1011760251",
                       ],
@@ -5441,6 +6821,9 @@ her motionless dance the pulse of bliss
               "ref": "#% to Maximum Lightning Resistance",
               "trade": {
                 "ids": {
+                  "crafted": [
+                    "crafted.stat_1011760251",
+                  ],
                   "desecrated": [
                     "desecrated.stat_1011760251",
                   ],
@@ -5476,6 +6859,9 @@ her motionless dance the pulse of bliss
         "ref": "#% to Maximum Lightning Resistance",
         "trade": {
           "ids": {
+            "crafted": [
+              "crafted.stat_1011760251",
+            ],
             "desecrated": [
               "desecrated.stat_1011760251",
             ],
@@ -5691,6 +7077,142 @@ exports[`parseClipboard golden fixtures > parses unique-armour.txt 1`] = `
   "armourEV": undefined,
   "armourRW": undefined,
   "augmentSockets": {
+    "augments": [
+      {
+        "baseItem": {
+          "augment": [
+            {
+              "categories": [
+                "Body Armour",
+              ],
+              "socketBound": false,
+              "string": "#% increased Rarity of Items found",
+              "tradeId": [
+                "rune.stat_3917489142",
+              ],
+              "values": [
+                12,
+              ],
+            },
+            {
+              "categories": [
+                "Sceptre",
+              ],
+              "socketBound": false,
+              "string": "#% increased Spirit",
+              "tradeId": [
+                "rune.stat_3984865854",
+              ],
+              "values": [
+                15,
+              ],
+            },
+          ],
+          "craftable": {
+            "category": "SoulCore",
+          },
+          "h": 1,
+          "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvVG9ybWVudGVkU3Bpcml0U29ja2V0YWJsZXMvQXptZXJpU29ja2V0YWJsZVJhYmJpdCIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/d578d6d700/AzmeriSocketableRabbit.png",
+          "name": "Rabbit Idol",
+          "namespace": "ITEM",
+          "refName": "Rabbit Idol",
+          "tags": [
+            "idol",
+            "sacred_idol",
+          ],
+          "tradeTag": "rabbit-idol",
+          "w": 1,
+        },
+        "displayString": "12% increased Rarity of Items found",
+        "existing": true,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvVG9ybWVudGVkU3Bpcml0U29ja2V0YWJsZXMvQXptZXJpU29ja2V0YWJsZVJhYmJpdCIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/d578d6d700/AzmeriSocketableRabbit.png",
+        "name": "Rabbit Idol",
+        "refName": "Rabbit Idol",
+        "socketBound": false,
+        "stats": [
+          {
+            "categories": [
+              "Body Armour",
+            ],
+            "socketBound": false,
+            "string": "#% increased Rarity of Items found",
+            "tradeId": [
+              "rune.stat_3917489142",
+            ],
+            "values": [
+              12,
+            ],
+          },
+        ],
+      },
+      {
+        "baseItem": {
+          "augment": [
+            {
+              "categories": [
+                "Body Armour",
+              ],
+              "socketBound": false,
+              "string": "#% increased Deflection Rating",
+              "tradeId": [
+                "rune.stat_3040571529",
+              ],
+              "values": [
+                10,
+              ],
+            },
+            {
+              "categories": [
+                "Sceptre",
+              ],
+              "socketBound": false,
+              "string": "Companions have #% increased Attack Speed",
+              "tradeId": [
+                "rune.stat_666077204",
+              ],
+              "values": [
+                12,
+              ],
+            },
+          ],
+          "craftable": {
+            "category": "SoulCore",
+          },
+          "h": 1,
+          "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvVG9ybWVudGVkU3Bpcml0U29ja2V0YWJsZXMvQXptZXJpU29ja2V0YWJsZUhhd2siLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/91ec0a8623/AzmeriSocketableHawk.png",
+          "name": "Hawk Idol",
+          "namespace": "ITEM",
+          "refName": "Hawk Idol",
+          "tags": [
+            "idol",
+            "primal_idol",
+          ],
+          "w": 1,
+        },
+        "displayString": "10% increased Deflection Rating",
+        "existing": true,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvVG9ybWVudGVkU3Bpcml0U29ja2V0YWJsZXMvQXptZXJpU29ja2V0YWJsZUhhd2siLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/91ec0a8623/AzmeriSocketableHawk.png",
+        "name": "Hawk Idol",
+        "refName": "Hawk Idol",
+        "socketBound": false,
+        "stats": [
+          {
+            "categories": [
+              "Body Armour",
+            ],
+            "socketBound": false,
+            "string": "#% increased Deflection Rating",
+            "tradeId": [
+              "rune.stat_3040571529",
+            ],
+            "values": [
+              10,
+            ],
+          },
+        ],
+      },
+    ],
+    "available": 2,
     "current": 2,
     "empty": 0,
     "normal": 2,
@@ -5728,7 +7250,7 @@ exports[`parseClipboard golden fixtures > parses unique-armour.txt 1`] = `
       "w": 2,
     },
   ],
-  "isCorrupted": true,
+  "isCorrupted": {},
   "isUnidentified": false,
   "itemLevel": 81,
   "name": "Forgotten Warden",
@@ -5743,7 +7265,7 @@ exports[`parseClipboard golden fixtures > parses unique-armour.txt 1`] = `
           "Life",
         ],
         "tier": undefined,
-        "type": "explicit",
+        "type": "enchant",
       },
       "stats": [
         {
@@ -5821,15 +7343,8 @@ exports[`parseClipboard golden fixtures > parses unique-armour.txt 1`] = `
                 "string": "#% increased Rarity of Items found",
               },
               {
-                "string": "#% increased Rarity of Items found in Map",
-              },
-              {
                 "negate": true,
                 "string": "#% reduced Rarity of Items found",
-              },
-              {
-                "negate": true,
-                "string": "#% reduced Rarity of Items found in Map",
               },
             ],
             "ref": "#% increased Rarity of Items found",
@@ -5843,11 +7358,9 @@ exports[`parseClipboard golden fixtures > parses unique-armour.txt 1`] = `
                 ],
                 "enchant": [
                   "enchant.stat_3917489142",
-                  "enchant.stat_2306002879",
                 ],
                 "explicit": [
                   "explicit.stat_3917489142",
-                  "explicit.stat_2306002879",
                 ],
                 "fractured": [
                   "fractured.stat_3917489142",
@@ -6292,7 +7805,7 @@ Corrupted
                 "Life",
               ],
               "tier": undefined,
-              "type": "explicit",
+              "type": "enchant",
             },
             "stats": [
               {
@@ -6432,7 +7945,7 @@ Corrupted
           },
         },
       },
-      "type": "explicit",
+      "type": "enchant",
     },
     {
       "sources": [
@@ -6467,15 +7980,8 @@ Corrupted
                       "string": "#% increased Rarity of Items found",
                     },
                     {
-                      "string": "#% increased Rarity of Items found in Map",
-                    },
-                    {
                       "negate": true,
                       "string": "#% reduced Rarity of Items found",
-                    },
-                    {
-                      "negate": true,
-                      "string": "#% reduced Rarity of Items found in Map",
                     },
                   ],
                   "ref": "#% increased Rarity of Items found",
@@ -6489,11 +7995,9 @@ Corrupted
                       ],
                       "enchant": [
                         "enchant.stat_3917489142",
-                        "enchant.stat_2306002879",
                       ],
                       "explicit": [
                         "explicit.stat_3917489142",
-                        "explicit.stat_2306002879",
                       ],
                       "fractured": [
                         "fractured.stat_3917489142",
@@ -6572,15 +8076,8 @@ Corrupted
                   "string": "#% increased Rarity of Items found",
                 },
                 {
-                  "string": "#% increased Rarity of Items found in Map",
-                },
-                {
                   "negate": true,
                   "string": "#% reduced Rarity of Items found",
-                },
-                {
-                  "negate": true,
-                  "string": "#% reduced Rarity of Items found in Map",
                 },
               ],
               "ref": "#% increased Rarity of Items found",
@@ -6594,11 +8091,9 @@ Corrupted
                   ],
                   "enchant": [
                     "enchant.stat_3917489142",
-                    "enchant.stat_2306002879",
                   ],
                   "explicit": [
                     "explicit.stat_3917489142",
-                    "explicit.stat_2306002879",
                   ],
                   "fractured": [
                     "fractured.stat_3917489142",
@@ -6626,15 +8121,8 @@ Corrupted
             "string": "#% increased Rarity of Items found",
           },
           {
-            "string": "#% increased Rarity of Items found in Map",
-          },
-          {
             "negate": true,
             "string": "#% reduced Rarity of Items found",
-          },
-          {
-            "negate": true,
-            "string": "#% reduced Rarity of Items found in Map",
           },
         ],
         "ref": "#% increased Rarity of Items found",
@@ -6648,11 +8136,9 @@ Corrupted
             ],
             "enchant": [
               "enchant.stat_3917489142",
-              "enchant.stat_2306002879",
             ],
             "explicit": [
               "explicit.stat_3917489142",
-              "explicit.stat_2306002879",
             ],
             "fractured": [
               "fractured.stat_3917489142",
@@ -6701,15 +8187,8 @@ Corrupted
                       "string": "#% increased Rarity of Items found",
                     },
                     {
-                      "string": "#% increased Rarity of Items found in Map",
-                    },
-                    {
                       "negate": true,
                       "string": "#% reduced Rarity of Items found",
-                    },
-                    {
-                      "negate": true,
-                      "string": "#% reduced Rarity of Items found in Map",
                     },
                   ],
                   "ref": "#% increased Rarity of Items found",
@@ -6723,11 +8202,9 @@ Corrupted
                       ],
                       "enchant": [
                         "enchant.stat_3917489142",
-                        "enchant.stat_2306002879",
                       ],
                       "explicit": [
                         "explicit.stat_3917489142",
-                        "explicit.stat_2306002879",
                       ],
                       "fractured": [
                         "fractured.stat_3917489142",
@@ -7658,6 +9135,9 @@ exports[`parseClipboard golden fixtures > parses waystone.txt 1`] = `
     },
     "h": 1,
     "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvTWFwcy9FbmRnYW1lTWFwcy9FbmRnYW1lTWFwMTUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/36fdc2dffa/EndgameMap15.png",
+    "map": {
+      "tier": 15,
+    },
     "name": "Waystone (Tier 15)",
     "namespace": "ITEM",
     "refName": "Waystone (Tier 15)",
@@ -7674,6 +9154,9 @@ exports[`parseClipboard golden fixtures > parses waystone.txt 1`] = `
       },
       "h": 1,
       "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvTWFwcy9FbmRnYW1lTWFwcy9FbmRnYW1lTWFwMTUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/36fdc2dffa/EndgameMap15.png",
+      "map": {
+        "tier": 15,
+      },
       "name": "Waystone (Tier 15)",
       "namespace": "ITEM",
       "refName": "Waystone (Tier 15)",
@@ -7684,9 +9167,13 @@ exports[`parseClipboard golden fixtures > parses waystone.txt 1`] = `
       "w": 1,
     },
   ],
-  "isCorrupted": false,
   "isUnidentified": false,
   "itemLevel": 82,
+  "mapDropChance": 65,
+  "mapItemRarity": 27,
+  "mapPackSize": 17,
+  "mapRevives": 2,
+  "mapTier": 15,
   "name": "Fungus Solitude",
   "newMods": [
     {
@@ -7829,6 +9316,9 @@ exports[`parseClipboard golden fixtures > parses waystone.txt 1`] = `
                 ],
                 "explicit": [
                   "explicit.stat_3376488707",
+                ],
+                "fractured": [
+                  "fractured.stat_3376488707",
                 ],
                 "sanctum": [
                   "sanctum.stat_3376488707",
@@ -8211,6 +9701,9 @@ Can be used in a Map Device, allowing you to enter a Map. Waystones can only be 
                       "explicit": [
                         "explicit.stat_3376488707",
                       ],
+                      "fractured": [
+                        "fractured.stat_3376488707",
+                      ],
                       "sanctum": [
                         "sanctum.stat_3376488707",
                       ],
@@ -8251,6 +9744,9 @@ Can be used in a Map Device, allowing you to enter a Map. Waystones can only be 
                   "explicit": [
                     "explicit.stat_3376488707",
                   ],
+                  "fractured": [
+                    "fractured.stat_3376488707",
+                  ],
                   "sanctum": [
                     "sanctum.stat_3376488707",
                   ],
@@ -8280,6 +9776,9 @@ Can be used in a Map Device, allowing you to enter a Map. Waystones can only be 
             ],
             "explicit": [
               "explicit.stat_3376488707",
+            ],
+            "fractured": [
+              "fractured.stat_3376488707",
             ],
             "sanctum": [
               "sanctum.stat_3376488707",

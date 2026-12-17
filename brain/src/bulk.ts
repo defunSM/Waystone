@@ -21,8 +21,8 @@ function bulkFilters(league: string): ItemFilters {
       onlineInLeague: false,
       // bulk rejects "securable"/"available"; "online" is the sane default.
       listingType: "online",
-      listed: undefined,
-      currency: undefined,
+      listed: null,
+      currency: null,
       league,
       collapseListings: PRICE_CHECK_DEFAULTS.collapseListings ?? "api",
     },

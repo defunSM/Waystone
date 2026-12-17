@@ -1,0 +1,30 @@
+Item Class: Crossbows
+Rarity: Rare
+Sol Core
+Piercing Crossbow
+--------
+Physical Damage: 17-78
+Elemental Damage: 23-27 (fire), 10-18 (cold)
+Critical Hit Chance: 8.50%
+Attacks per Second: 1.55
+Reload Time: 0.85
+--------
+Requires: Level 50, 93 (augmented) Str, 93 (augmented) Dex
+--------
+Sockets: S S 
+--------
+Item Level: 73
+--------
+{ Implicit Modifier }
+Bolts Pierce 1 additional target
+--------
+{ Prefix Modifier "Icy" (Tier: 8) - Damage, Elemental, Cold, Attack }
+Adds 10(9-13) to 18(14-22) Cold Damage
+{ Prefix Modifier "Burning" (Tier: 7) - Damage, Elemental, Fire, Attack }
+Adds 23(17-25) to 27(27-39) Fire Damage
+{ Suffix Modifier "of the Remora" (Tier: 3) - Life, Physical, Attack }
+Leeches 7.51(7-7.9)% of Physical Damage as Life
+{ Suffix Modifier "of the Proficient" (Tier: 1) }
+35% reduced Attribute Requirements
+{ Suffix Modifier "of the Marksman" (Tier: 2) }
++4 to Level of all Projectile Skills

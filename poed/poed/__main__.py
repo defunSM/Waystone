@@ -1,6 +1,10 @@
 import os
 import sys
 
+# GL renderer: GTK's Vulkan one logs VK_ERROR_OUT_OF_DATE_KHR on every
+# layer-surface resize under niri (harmless, but noisy).
+os.environ.setdefault("GSK_RENDERER", "gl")
+
 _LAYER_SHELL = "/usr/lib/libgtk4-layer-shell.so"
 if "libgtk4-layer-shell" not in os.environ.get("LD_PRELOAD", "") and os.path.exists(_LAYER_SHELL):
     env = dict(os.environ)
@@ -29,34 +33,34 @@ from poed import brain as brain_module
 from poed.brain import Brain
 from poed import draggable
 from poed import uniquescan
-from poed.hyprbind import EscBind, MultiBindManager
+from poed import gamepad, niri
 from poed.leaguebox import LeagueBox
 from poed.loginbox import LoginBox
 from poed.loginstate import LoginState
 from poed.overlay import OverlayPanel
-from poed.portal import GlobalShortcuts
 from poed.positions import PositionStore
 
 
 class App:
-    def __init__(self, application, cfg, brain, positions, esc_bind, login_state):
+    def __init__(self, application, cfg, brain, positions, binds, login_state):
         self.application = application
         self.cfg = cfg
         self.brain = brain
         self.positions = positions
-        self.esc_bind = esc_bind
+        self.binds = binds
         self.login_state = login_state
         self.panel = None
         self.loginbox = None
         self.leaguebox = None
         self.badges = None
-        self.bind_mgr = None
         self.in_flight = False
         self.last_clipboard = None
         self.gen = 0
-        # References kept so GLib/portal objects aren't GC'd while alive.
-        self._shortcuts = None
-        self._hypr_sock = None
+        # Kept so the event-stream child isn't GC'd while alive.
+        self._events = None
+        # Controller: Share = price check anywhere; the rest drives the panel
+        # while it's open (see on_pad).
+        self.pad = gamepad.Pad(self.on_pad)
 
     def _deliver(self, gen, result):
         # Drop results from a superseded lookup: a new on_activated bumps gen,
@@ -73,6 +77,11 @@ class App:
         if gen != self.gen:
             return GLib.SOURCE_REMOVE
         self.panel.show_error(message)
+        return GLib.SOURCE_REMOVE
+
+    def _show_loading(self, gen):
+        if gen == self.gen:
+            self.panel.show_loading()
         return GLib.SOURCE_REMOVE
 
     def _progress(self, gen, stage):
@@ -99,6 +108,8 @@ class App:
             if text is None:
                 GLib.idle_add(self._deliver_error, gen, "not an item")
                 return
+            # Only now open the panel (see on_activated).
+            GLib.idle_add(self._show_loading, gen)
             self.last_clipboard = text
             result = self.brain.request(
                 {"cmd": "price", "clipboard": text, "league": self.cfg["league"]},
@@ -218,15 +229,37 @@ class App:
 
     def on_visibility(self, visible):
         # Bind/unbind the consuming Esc only while the panel is shown.
-        if visible:
-            self.esc_bind.show()
-        else:
-            self.esc_bind.hide()
+        self.binds.set_panel_visible(visible)
+        # Exclusive controller while the panel is open: Steam (and through it
+        # the game) stops seeing D-pad/A/B/X/Y used for panel navigation.
+        self.pad.grab(visible)
+        if not visible:
             # Badges live and die with the panel (Esc dismisses both).
             if self.badges is not None:
                 self.badges.hide()
 
+    def on_pad(self, kind, value):
+        if kind == "key" and value == gamepad.KEY_RECORD:
+            self.on_activated("price-check")
+            return
+        panel = self.panel
+        # Everything else is the game's input unless the panel is open (and
+        # then the controller is grabbed, so the game doesn't see it).
+        if panel is None or not panel.is_visible():
+            return
+        if kind in ("hat_x", "hat_y"):
+            panel.pad_hat(kind, value)
+        elif value == gamepad.BTN_EAST:
+            self.on_activated("panel-close")
+        elif value == gamepad.BTN_SOUTH:
+            panel.pad_activate()
+        elif value == gamepad.BTN_X:
+            panel.pad_search()
+        elif value == gamepad.BTN_Y:
+            panel.pad_trade()
+
     def on_activated(self, shortcut_id):
+        _LOG.info("trigger: %s", shortcut_id)
         panel = self.panel
         if shortcut_id == "panel-close":
             # Esc: close the panel from any focus state, ahead of the
@@ -246,21 +279,25 @@ class App:
         if shortcut_id != "unique-scan" and not capture.is_game_focused(
             self.cfg["game_window_class"]
         ):
+            _LOG.info("%s: ignored, game window not focused", shortcut_id)
             return
         # New lookup supersedes any in-flight requery still in the brain.
         self.gen += 1
         self.in_flight = True
-        panel.show_loading()
         if self.badges is not None:
             self.badges.hide()  # stale badges must not outlive their screen
         if shortcut_id == "unique-scan":
+            panel.show_loading()
             panel.set_loading_stage("uniquescan")
             # t0 = hotkey arrival in poed: the user's perceived latency clock
-            # (xdph -> portal -> us is upstream of this and unmeasurable here).
+            # (niri -> sh -> FIFO -> us is upstream of this and unmeasurable here).
             threading.Thread(
                 target=self.run_unique_scan, args=(time.monotonic(),), daemon=True
             ).start()
         else:
+            # No panel until the item is copied: with niri's focus-follows-mouse
+            # the panel takes keyboard focus as soon as it maps under the
+            # cursor, and the Ctrl+Alt+C would then miss the game.
             threading.Thread(target=self.run_price, daemon=True).start()
 
     def run_unique_scan(self, t0):
@@ -297,10 +334,6 @@ class App:
             GLib.idle_add(self._deliver_error, gen, str(e))
         finally:
             self.in_flight = False
-
-    def on_portal_error(self, message):
-        _LOG.error("exit: portal error — %s", message)
-        self.application.quit()
 
     def on_activate(self, application):
         application.hold()
@@ -339,61 +372,63 @@ class App:
 
         threading.Thread(target=fetch_leagues, daemon=True).start()
 
-        def on_shortcuts_bound():
-            if self.bind_mgr is not None:
-                self.bind_mgr.notify_registered()
+        if not niri.config_has_include():
+            _LOG.warning(
+                "hotkeys disabled: add this line to ~/.config/niri/config.kdl: "
+                'include optional=true "%s"', niri.BINDS_PATH,
+            )
+        self.binds.sync()  # create the file so the include resolves
+        self.pad.start()
 
-        shortcuts = GlobalShortcuts(
-            "io.github.kriskruse.waystone", self.on_activated, self.on_portal_error,
-            on_bound=on_shortcuts_bound,
+        fifo = niri.open_fifo()
+        fifo_buf = b""
+
+        def on_trigger(fd, _cond, _data):
+            nonlocal fifo_buf
+            try:
+                fifo_buf += os.read(fd, 4096)
+            except BlockingIOError:
+                return GLib.SOURCE_CONTINUE
+            while b"\n" in fifo_buf:
+                line, fifo_buf = fifo_buf.split(b"\n", 1)
+                sid = line.decode("utf-8", "replace").strip()
+                if sid in ("price-check", "unique-scan", "panel-close"):
+                    self.on_activated(sid)
+            return GLib.SOURCE_CONTINUE
+
+        GLibUnix.fd_add_full(
+            GLib.PRIORITY_DEFAULT, fifo, GLib.IOCondition.IN, on_trigger, None,
         )
-        self._shortcuts = shortcuts
-        shortcuts.bind([
-            ("price-check", "PoE2 price check", self.cfg["hotkey_price"]),
-            ("unique-scan", "Scan screen for uniques", "ALT+x"),
-            ("panel-close", "Close PoE2 overlay panel", "ESC"),
-        ])
 
         try:
-            bind_mgr = MultiBindManager.create(
-                self.cfg["game_window_class"],
-                [("ALT", "Z", "price-check"), ("ALT", "X", "unique-scan")],
-            )
-            self.bind_mgr = bind_mgr
-            bind_mgr.prime()
-            sock = bind_mgr.connect_events()
-            self._hypr_sock = sock  # keep a reference so it isn't GC'd
+            events = self.binds.event_stream()
+        except OSError as e:
+            _LOG.warning("niri: event stream unavailable (%s); hotkeys stay unbound", e)
+        else:
+            self._events = events
+            ev_fd = events.stdout.fileno()
+            os.set_blocking(ev_fd, False)
+            ev_buf = b""
 
-            buf = b""
-
-            def on_hypr_event(fd, _cond, _data):
-                nonlocal buf
+            def on_niri_event(fd, _cond, _data):
+                nonlocal ev_buf
                 try:
-                    chunk = sock.recv(4096)
+                    chunk = os.read(fd, 65536)
                 except BlockingIOError:
                     return GLib.SOURCE_CONTINUE
                 if not chunk:
-                    _LOG.warning(
-                        "hyprbind: event socket closed; "
-                        "dynamic bind disabled until restart"
-                    )
-                    bind_mgr.stop()
+                    _LOG.warning("niri: event stream closed; hotkeys unbound until restart")
+                    self.binds.stop()
                     return GLib.SOURCE_REMOVE
-                buf += chunk
-                while b"\n" in buf:
-                    line, buf = buf.split(b"\n", 1)
-                    bind_mgr.handle_line(line.decode("utf-8", "replace"))
+                ev_buf += chunk
+                while b"\n" in ev_buf:
+                    line, ev_buf = ev_buf.split(b"\n", 1)
+                    self.binds.handle_line(line.decode("utf-8", "replace"))
                 return GLib.SOURCE_CONTINUE
 
             GLibUnix.fd_add_full(
-                GLib.PRIORITY_DEFAULT,
-                sock.fileno(),
-                GLib.IOCondition.IN,
-                on_hypr_event,
-                None,
+                GLib.PRIORITY_DEFAULT, ev_fd, GLib.IOCondition.IN, on_niri_event, None,
             )
-        except KeyError:
-            _LOG.warning("hyprbind: not a Hyprland session, dynamic bind disabled")
 
         def on_sigint():
             return self._shutdown("Ctrl+C received")
@@ -412,10 +447,10 @@ class App:
 
     def _shutdown(self, label):
         _LOG.info("exit: %s, quitting.", label)
-        if self.bind_mgr is not None:
-            self.bind_mgr.stop()
-        if self.esc_bind is not None:
-            self.esc_bind.stop()
+        self.binds.stop()
+        self.pad.stop()
+        if self._events is not None:
+            self._events.terminate()
         self.application.quit()
         return GLib.SOURCE_REMOVE
 
@@ -445,7 +480,10 @@ def main():
         },
     )
     brain.start()
-    esc_bind = EscBind("panel-close")
+    binds = niri.NiriBinds(
+        cfg["game_window_class"],
+        [(cfg["hotkey_price"], "price-check"), ("ALT+x", "unique-scan")],
+    )
     positions = PositionStore()  # per-panel saved positions (XDG state)
     login_state = LoginState()  # boolean "was logged in" flag (XDG state)
     app_obj = None
@@ -456,14 +494,12 @@ def main():
             application_id="io.github.kriskruse.waystone",
             flags=Gio.ApplicationFlags.DEFAULT_FLAGS,
         )
-        app_obj = App(app, cfg, brain, positions, esc_bind, login_state)
+        app_obj = App(app, cfg, brain, positions, binds, login_state)
         app.connect("activate", app_obj.on_activate)
         app.run(None)
     finally:
         brain.stop()
-        if app_obj is not None and app_obj.bind_mgr is not None:
-            app_obj.bind_mgr.stop()
-        esc_bind.stop()
+        binds.stop()
 
 
 if __name__ == "__main__":

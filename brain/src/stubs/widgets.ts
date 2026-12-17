@@ -41,22 +41,24 @@ export interface PriceCheckWidget extends Widget {
   showCursor: boolean;
   requestPricePrediction: boolean;
   builtinBrowser: boolean;
-  rememberCurrency: boolean;
   defaultAllSelected: boolean;
   itemHoverTooltip: "off" | "keybind" | "always";
-  autoFillEmptyRuneSockets: "Iron Rune" | false;
   alwaysShowTier: boolean;
-  openItemEditorAbove: boolean;
   coreCurrency: "exalted" | "chaos";
   currencyVolume: "none" | "value" | "item" | "both";
-  rememberListingType: boolean;
+  defaultCurrency: string | null;
+  listingType: "online" | "any" | "available" | "securable" | "onlineleague";
+  initialDelay: number;
+  savedAugments: {
+    [key: string]: Array<string | null>;
+  };
 }
 
 export const PRICE_CHECK_DEFAULTS: Partial<PriceCheckWidget> = {
   showSeller: "account", searchStatRange: 10, apiLatencySeconds: 2,
   collapseListings: "api", smartInitialSearch: true, lockedInitialSearch: true,
   activateStockFilter: false, requestPricePrediction: false,
-  rememberCurrency: false, defaultAllSelected: false,
-  autoFillEmptyRuneSockets: false, alwaysShowTier: false,
-  coreCurrency: "exalted", currencyVolume: "none", rememberListingType: false,
+  defaultAllSelected: false, alwaysShowTier: false,
+  coreCurrency: "exalted", currencyVolume: "none", defaultCurrency: null,
+  savedAugments: {},
 };

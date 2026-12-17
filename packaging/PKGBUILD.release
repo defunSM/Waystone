@@ -4,13 +4,13 @@
 pkgname=waystone
 pkgver=@VERSION@
 pkgrel=1
-pkgdesc="Path of Exile 2 price-check overlay for Wayland (Hyprland)"
+pkgdesc="Path of Exile 2 price-check overlay for Wayland (niri)"
 arch=('any')
 url="https://github.com/kriskruse/waystone"
 license=('AGPL-3.0-or-later' 'MIT')
 depends=('python' 'python-gobject' 'python-opencv' 'python-numpy'
          'gtk4' 'gtk4-layer-shell'
-         'xdg-desktop-portal-hyprland' 'wl-clipboard' 'xdotool' 'nodejs')
+         'niri' 'wl-clipboard' 'ydotool' 'grim' 'nodejs')
 makedepends=('npm' 'python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
 sha256sums=('@SHA256@')
