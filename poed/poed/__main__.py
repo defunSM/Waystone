@@ -111,7 +111,8 @@ class App:
                 # updates a panel that's already visible.
                 GLib.idle_add(self._show_loading, gen)
                 GLib.idle_add(self._deliver_error, gen,
-                              "nothing copied: put the mouse cursor on the item (a stick selection can't be copied)")
+                              "nothing copied: with the controller, move the mouse pointer off the game "
+                              "window; with the mouse, put the pointer on the item")
                 return
             # Only now open the panel (see on_activated).
             GLib.idle_add(self._show_loading, gen)
