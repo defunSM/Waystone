@@ -58,3 +58,11 @@ def test_stick_events_and_direction():
     assert gamepad.stick_dir(-12000, lo, hi, -1) == -1     # held: hysteresis
     assert gamepad.stick_dir(-3000, lo, hi, -1) == 0       # released
     assert gamepad.stick_dir(25000, lo, hi, -1) == 1       # flicked down
+
+
+def test_is_gamepad_needs_south_button():
+    bits = bytearray(96)
+    assert not gamepad.is_gamepad(bytes(bits))      # keyboard's joystick interface
+    assert not gamepad.is_gamepad(b"")              # ioctl failed
+    bits[gamepad.BTN_SOUTH // 8] |= 1 << (gamepad.BTN_SOUTH % 8)
+    assert gamepad.is_gamepad(bytes(bits))

@@ -44,6 +44,8 @@ ABS_X, ABS_Y = 0, 1             # left stick
 ABS_HAT0X, ABS_HAT0Y = 16, 17  # D-pad: -1/0/1
 _EVIOCSMASK = 0x40104593  # _IOW('E', 0x93, struct input_mask)
 _EVIOCGRAB = 0x40044590   # _IOW('E', 0x90, int)
+_KEY_BITS = 96            # (KEY_MAX + 1) / 8
+_EVIOCGBIT_KEY = 0x80000000 | (_KEY_BITS << 16) | (0x45 << 8) | (0x20 + EV_KEY)
 _EVIOCGABS = 0x80184540   # _IOR('E', 0x40 + axis, struct input_absinfo)
 _ON, _OFF = 0.5, 0.3      # stick deflection to engage / release (hysteresis)
 _RESCAN_S = 3
@@ -71,6 +73,20 @@ def stick_dir(value: int, lo: int, hi: int, prev: int) -> int:
     if prev and x * prev > _OFF:
         return prev
     return (x > _ON) - (x < -_ON)
+
+
+def is_gamepad(key_bits: bytes) -> bool:
+    """A real controller reports a south face button (A / Cross). Keyboards
+    with a joystick-class interface (NuPhy Air75's if02) don't, and must not
+    be grabbed while the panel is open."""
+    return len(key_bits) > BTN_SOUTH // 8 and bool(key_bits[BTN_SOUTH // 8] >> (BTN_SOUTH % 8) & 1)
+
+
+def _key_bits(fd: int) -> bytes:
+    try:
+        return fcntl.ioctl(fd, _EVIOCGBIT_KEY, bytes(_KEY_BITS))
+    except OSError:
+        return b""
 
 
 def _abs_range(fd: int, axis: int) -> tuple[int, int]:
@@ -104,6 +120,7 @@ class Pad:
     def __init__(self, on_event):
         self._on_event = on_event
         self._watches: dict[str, tuple[int, int]] = {}  # path -> (fd, source id)
+        self._ignored: set[str] = set()  # joystick-class devices that aren't gamepads
         self._timer = 0
         self._grabbed = False
         self._stick: dict[tuple[str, str], int] = {}   # (path, axis) -> last dir
@@ -141,12 +158,17 @@ class Pad:
 
     def _scan(self):
         for path in device_paths():
-            if path in self._watches:
+            if path in self._watches or path in self._ignored:
                 continue
             try:
                 fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
             except OSError as e:
                 _LOG.debug("skip %s: %s", path, e)
+                continue
+            if not is_gamepad(_key_bits(fd)):
+                os.close(fd)
+                self._ignored.add(path)  # don't reopen it every rescan
+                _LOG.info("ignoring (not a gamepad): %s", os.path.basename(path))
                 continue
             self._set_mask(fd)
             for axis in (ABS_X, ABS_Y):
