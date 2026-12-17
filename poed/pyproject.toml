@@ -16,6 +16,9 @@ dependencies = [
 [tool.setuptools]
 packages = ["poed"]
 
+[tool.setuptools.package-data]
+poed = ["data/digits/*.png"]
+
 [project.optional-dependencies]
 dev = ["pytest"]
 

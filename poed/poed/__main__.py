@@ -28,6 +28,7 @@ from poed import config
 from poed import log as log_mod
 from poed import capture
 from poed import sessid as sessid_mod
+from poed import stashlog, stashscan
 from poed.badges import BadgeLayer
 from poed import brain as brain_module
 from poed.brain import Brain
@@ -285,7 +286,7 @@ class App:
         # game FOCUS silently ate presses whenever the panel held focus (the
         # timer instrumentation caught 3 presses -> 1 scan, 2026-06-11).
         # The dynamic Alt+X bind already guarantees a game window exists.
-        if shortcut_id != "unique-scan" and not capture.is_game_focused(
+        if shortcut_id not in ("unique-scan", "stash-scan") and not capture.is_game_focused(
             self.cfg["game_window_class"]
         ):
             _LOG.info("%s: ignored, game window not focused", shortcut_id)
@@ -295,7 +296,15 @@ class App:
         self.in_flight = True
         if self.badges is not None:
             self.badges.hide()  # stale badges must not outlive their screen
-        if shortcut_id == "unique-scan":
+        if shortcut_id == "stash-scan":
+            # The panel sits over the stash: hide it before the screenshot.
+            run = lambda: threading.Thread(target=self.run_stash_scan, daemon=True).start()
+            if panel.is_visible():
+                panel.hide()
+                GLib.timeout_add(_REHOVER_MS, lambda: (run(), False)[1])
+            else:
+                run()
+        elif shortcut_id == "unique-scan":
             panel.show_loading()
             panel.set_loading_stage("uniquescan")
             # t0 = hotkey arrival in poed: the user's perceived latency clock
@@ -317,6 +326,45 @@ class App:
                 GLib.timeout_add(_REHOVER_MS, lambda: (start(), False)[1])
             else:
                 start()
+
+    def run_stash_scan(self):
+        gen = self.gen
+        try:
+            target = draggable.game_window_monitor(self.cfg["game_window_class"])
+            output = target.get("name") if target else None
+            if output is None:
+                GLib.idle_add(self._show_loading, gen)
+                GLib.idle_add(self._deliver_error, gen, "no active monitor found")
+                return
+            img = uniquescan.grab_output(output)  # before the panel reappears
+            GLib.idle_add(self._show_loading, gen)
+            if img is None:
+                GLib.idle_add(self._deliver_error, gen, "screen capture failed")
+                return
+            rows = self.brain.request(
+                {"cmd": "uniqueprices", "league": self.cfg["league"]}, timeout=120.0)
+            scan = stashscan.scan_image(img, rows)
+            if not scan["items"]:
+                GLib.idle_add(self._deliver_error, gen,
+                              "no currency found: open your stash on the Currency tab, then press Alt+S")
+                return
+            divine = (rows.get("Divine Orb") or {}).get("price") or 1.0
+            snaps = stashlog.add(scan, self.cfg["league"], divine)
+            trends = {n: r.get("trend") for n, r in rows.items() if r.get("trend") is not None}
+            view = stashlog.summary(snaps, trends)
+            unread = sum(1 for i in scan["items"] if i.get("unread"))
+            _LOG.info("stash: %d currencies, %d unknown slots, %d unread, %.1f div",
+                      len(scan["items"]), scan["unknown"], unread, view["worth_div"])
+            GLib.idle_add(self._deliver_stash, gen, view, scan["unknown"], unread)
+        except (RuntimeError, OSError, TimeoutError) as e:
+            GLib.idle_add(self._deliver_error, gen, str(e))
+        finally:
+            self.in_flight = False
+
+    def _deliver_stash(self, gen, view, unknown, unread):
+        if gen == self.gen:
+            self.panel.show_stash(view, unknown, unread)
+        return GLib.SOURCE_REMOVE
 
     def run_unique_scan(self, t0):
         gen = self.gen
@@ -402,7 +450,7 @@ class App:
             while b"\n" in fifo_buf:
                 line, fifo_buf = fifo_buf.split(b"\n", 1)
                 sid = line.decode("utf-8", "replace").strip()
-                if sid in ("price-check", "unique-scan", "panel-close"):
+                if sid in ("price-check", "unique-scan", "stash-scan", "panel-close"):
                     self.on_activated(sid)
             return GLib.SOURCE_CONTINUE
 
@@ -492,7 +540,7 @@ def main():
     brain.start()
     binds = niri.NiriBinds(
         cfg["game_window_class"],
-        [(cfg["hotkey_price"], "price-check"), ("ALT+x", "unique-scan")],
+        [(cfg["hotkey_price"], "price-check"), ("ALT+x", "unique-scan"), ("ALT+s", "stash-scan")],
     )
     positions = PositionStore()  # per-panel saved positions (XDG state)
     login_state = LoginState()  # boolean "was logged in" flag (XDG state)

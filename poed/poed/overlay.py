@@ -235,7 +235,7 @@ def _rate_chart(row: dict) -> Gtk.Widget:
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
     box.add_css_class("poe-stat")
     top = Gtk.Box()
-    top.append(_label(_esc(f"{len(hist) - 1} days · in {row['have']}"), "poe-dim", wrap=False))
+    top.append(_label(_esc(row.get("title") or f"{len(hist) - 1} days · in {row['have']}"), "poe-dim", wrap=False))
     top.append(Gtk.Box(hexpand=True))
     top.append(_label(_esc(f"{views._fmt_rate(hist[0])} → {views._fmt_rate(hist[-1])}"), "poe-kbd-plain", wrap=False))
     box.append(top)
@@ -870,6 +870,8 @@ class OverlayPanel:
             self._requery_id = 0
 
     def _clear(self):
+        # show_stash makes the scroll as wide as its table; undo that here.
+        self._scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         self._cancel_requery()
         if self._busy_spinner is not None:
             self._busy_spinner.stop()
@@ -1375,6 +1377,119 @@ class OverlayPanel:
             self._list.append(row)
         # Scan results always pop the panel: the hotkey is an explicit ask,
         # unlike a stale in-flight price response racing a dismissed panel.
+        self._present()
+
+    def show_stash(self, v: dict, unknown: int = 0, unread: int = 0) -> None:
+        """Stash tracker: net worth, its 7-day chart and where the change
+        came from on the left; the holdings table on the right."""
+        self._clear()
+        self._cols(True, True)
+        fmt = lambda x, d=1: f"{x:,.{d}f}"
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+
+        tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        tile.add_css_class("poe-stat")
+        tile.append(_label("Stash net worth · currency tab", "poe-dim", wrap=False))
+        big = Gtk.Box(spacing=8)
+        big.append(_label(_esc(fmt(v["worth_div"])), "poe-big", wrap=False))
+        unit = _label('<span foreground="#89dceb">divine</span>', "poe-cur-dim", wrap=False)
+        unit.set_valign(Gtk.Align.BASELINE)
+        big.append(unit)
+        tile.append(big)
+        sub = f"≈ {fmt(v['worth_ex'], 0)} exalted"
+        if v.get("worth_chaos"):
+            sub += f" · {fmt(v['worth_chaos'], 0)} chaos"
+        tile.append(_label(_esc(sub), "poe-kbd-plain", wrap=False))
+        if v.get("delta_div") is not None:
+            up = v["delta_div"] >= 0
+            pct = f" ({v['delta_pct']:+.1f}%)" if v.get("delta_pct") is not None else ""
+            tile.append(_label(_esc(f"{'▲' if up else '▼'} {abs(v['delta_div']):,.1f} div{pct} this week"),
+                               "poe-trend-up" if up else "poe-trend-down", wrap=False))
+        else:
+            tile.append(_label("Scan again later to see the change over the week.", "poe-dim"))
+        left.append(tile)
+
+        if len(v["history"]) >= 2:
+            left.append(_rate_chart({"history": v["history"], "days": v["days"], "have": "divine",
+                                     "title": f"{len(v['history'])} scans this week · in divine"}))
+
+        if v.get("farmed_div") is not None:
+            split = Gtk.Box(spacing=10, homogeneous=True)
+            for label, val in (("Farmed · more currency", v["farmed_div"]),
+                               ("Market · price changes", v["market_div"])):
+                t = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                t.add_css_class("poe-stat")
+                t.append(_label(_esc(label), "poe-dim", wrap=False))
+                t.append(_label(_esc(f"{val:+,.1f} div"),
+                                "poe-trend-up" if val >= 0 else "poe-trend-down", wrap=False))
+                split.append(t)
+            left.append(split)
+        if v.get("movers"):
+            left.append(_label("AMOUNT MOVED · IN DIVINE", "poe-label", wrap=False))
+            peak = max(abs(m["div"]) for m in v["movers"]) or 1.0
+            for m in v["movers"]:
+                line = Gtk.Box(spacing=8)
+                name = _label(_esc(m["name"]), "poe-cur-dim", wrap=False)
+                name.set_size_request(150, -1)
+                name.set_ellipsize(Pango.EllipsizeMode.END)
+                line.append(name)
+                area = Gtk.DrawingArea(hexpand=True, content_height=10)
+
+                def draw(_a, cr, w, h, frac=m["div"] / peak):
+                    mid = w * 0.3
+                    cr.set_source_rgba(0.804, 0.839, 0.957, 0.18)
+                    cr.rectangle(mid, 0, 1, h)
+                    cr.fill()
+                    if frac >= 0:
+                        cr.set_source_rgba(0.651, 0.890, 0.631, 1)  # green #a6e3a1
+                        cr.rectangle(mid + 1, 1, frac * (w - mid - 1), h - 2)
+                    else:
+                        cr.set_source_rgba(0.953, 0.545, 0.659, 1)  # red #f38ba8
+                        cr.rectangle(mid + frac * mid, 1, -frac * mid, h - 2)
+                    cr.fill()
+
+                area.set_draw_func(draw)
+                area.set_valign(Gtk.Align.CENTER)
+                line.append(area)
+                line.append(_label(_esc(f"{m['div']:+,.{2 if abs(m['div']) < 10 else 1}f}"),
+                                   "poe-trend-up" if m["div"] >= 0 else "poe-trend-down", wrap=False))
+                left.append(line)
+        self._card_slot.append(left)
+
+        notes = []
+        if unknown:
+            notes.append(f"{unknown} slot{'s' if unknown > 1 else ''} not recognised")
+        if unread:
+            notes.append(f"{unread} count{'s' if unread > 1 else ''} unreadable, left out")
+        self._header.append(_label(
+            _esc(f"Holdings · {len(v['rows'])} currencies" + (" · " + ", ".join(notes) if notes else "")),
+            "poe-dim", wrap=False))
+        grid = Gtk.Grid(column_spacing=14, row_spacing=8)
+        heads = ("Currency", "Amount", "Change", "Price (ex)", "Price 7d", "Value (div)")
+        for c, h in enumerate(heads):
+            grid.attach(_label(_esc(h), "poe-cur-th", xalign=0.0 if c == 0 else 1.0, wrap=False), c, 0, 1, 1)
+        for i, r in enumerate(v["rows"], start=1):
+            name = _label(_esc(r["name"]), "poe-prop", wrap=False)
+            name.set_hexpand(True)
+            name.set_ellipsize(Pango.EllipsizeMode.END)
+            name.set_width_chars(14)
+            name.set_tooltip_text(r["name"])
+            grid.attach(name, 0, i, 1, 1)
+            chg = r["change"]
+            cells = [
+                (fmt(r["count"], 0), "poe-cur-num"),
+                ("—" if not chg else f"{chg:+,}", "poe-dim" if not chg else
+                 ("poe-trend-up" if chg > 0 else "poe-trend-down")),
+                (views._fmt_rate(r["price"]), "poe-kbd-plain"),
+                ("—" if r["trend"] is None else f"{'▲' if r['trend'] >= 0 else '▼'} {abs(r['trend']):.1f}%",
+                 "poe-dim" if r["trend"] is None else ("poe-trend-up" if r["trend"] >= 0 else "poe-trend-down")),
+                (fmt(r["value_div"], 2 if r["value_div"] < 10 else 1), "poe-cur-num"),
+            ]
+            for c, (text, css) in enumerate(cells, start=1):
+                grid.attach(_label(_esc(text), css, xalign=1.0, wrap=False), c, i, 1, 1)
+        self._list.append(grid)
+        # No sideways scrolling: the panel grows to fit every column.
+        self._scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self._present()
 
     def show_error(self, message: str) -> None:
