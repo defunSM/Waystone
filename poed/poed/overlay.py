@@ -24,44 +24,97 @@ _LOADING_STAGES = {
 _LOG = logging.getLogger("waystone.overlay")
 
 _CSS = b"""
-.poe-panel { background: rgba(11,11,14,0.96); border: 1px solid #3d3a2f;
-             border-radius: 8px; padding: 12px; color: #cfcfc4; }
-.poe-card { border: 1px solid #6b5a24; border-radius: 6px; padding: 10px;
-            background: #15140f; }
-.poe-name { color: #e8e154; font-weight: bold; }
-.poe-name-unique { color: #af6025; font-weight: bold; }
-.poe-base { color: #9a9786; font-size: 11px; }
-.poe-label { color: #7f7c6a; font-size: 9px; }
-.poe-mod { color: #8888ff; font-size: 12px; }
-.poe-prop { color: #cfcfc4; font-size: 12px; }
-.poe-row { padding: 4px 6px; border-top: 1px solid #22211b; }
-.poe-dim { color: #7f7c6a; font-size: 11px; }
-.poe-good { color: #7fff7f; font-weight: bold; }
+/* Catppuccin Mocha, glass. GTK can't blur what's behind a layer surface, so
+   the panel is translucent rather than frosted. Sizes stay in px: the Settings
+   text-size slider rescales every font-size (views.scale_css). */
+* { font-family: "Inter", "Noto Sans", "Cantarell", sans-serif; }
+window { background: transparent; }
+scrolledwindow, list, viewport { background: transparent; }
+list > row { padding: 0; }
+list > row:hover { background: rgba(205,214,244,0.04); }
+popover > contents { background: rgba(24,24,37,0.97); color: #cdd6f4;
+    border: 1px solid rgba(205,214,244,0.10); border-radius: 14px; padding: 12px; }
+.poe-panel { background: rgba(30,30,46,0.90); color: #cdd6f4;
+    border: 1px solid rgba(205,214,244,0.10); border-radius: 18px; padding: 10px;
+    box-shadow: inset 0 1px rgba(205,214,244,0.06); }
+.poe-main { padding: 0; }
+.poe-drag { background: transparent; padding: 10px 12px 10px 16px;
+    border-bottom: 1px solid rgba(205,214,244,0.07); }
+.poe-drag:hover { background: rgba(205,214,244,0.03); }
+.poe-title { color: #cdd6f4; font-size: 13px; font-weight: 600; }
+.poe-col-left { padding: 16px; }
+.poe-divide { border-right: 1px solid rgba(205,214,244,0.07); }
+.poe-col-right { padding: 16px; }
+.poe-listwrap { background: rgba(17,17,27,0.30); border-radius: 14px; }
+.poe-card { background: transparent; border: none; padding: 0; }
+.poe-icon-tile { background: rgba(205,214,244,0.05); border: 1px solid rgba(205,214,244,0.16);
+    border-radius: 16px; padding: 8px; }
+.poe-icon-tile-rare { background: rgba(249,226,175,0.08); border-color: rgba(249,226,175,0.35); }
+.poe-icon-tile-unique { background: rgba(250,179,135,0.08); border-color: rgba(250,179,135,0.40); }
+.poe-icon-tile-magic { background: rgba(137,180,250,0.08); border-color: rgba(137,180,250,0.35); }
+.poe-chip { color: #bac2de; background: rgba(205,214,244,0.07); border-radius: 6px;
+    padding: 2px 7px; font-size: 11px; }
+.poe-name { color: #f9e2af; font-weight: 600; font-size: 18px; }
+.poe-name-unique { color: #fab387; font-weight: 600; font-size: 18px; }
+.poe-base { color: #a6adc8; font-size: 12px; }
+.poe-label { color: #9399b2; font-size: 10px; font-weight: 600; letter-spacing: 1px; }
+.poe-mod { color: #b4befe; font-size: 12px; }
+.poe-prop { color: #cdd6f4; font-size: 12px; }
+.poe-row { padding: 8px 12px; border-top: 1px solid rgba(205,214,244,0.06); }
+.poe-dim { color: #9399b2; font-size: 12px; }
+.poe-good { color: #a6e3a1; font-weight: 600; }
 .poe-badges { background: transparent; }
-.poe-badge { color: #cfcfc4; background: rgba(0,0,0,0.75); padding: 1px 4px;
-             border-radius: 3px; font-size: 11px; }
-.poe-badge-good { color: #7fff7f; background: rgba(0,0,0,0.85); padding: 1px 4px;
-                  border-radius: 3px; font-size: 12px; font-weight: bold; }
-.poe-price { color: #ffffff; font-weight: bold; }
-.poe-vbox { background: #0b0b0e; border: 1px solid #3a3850; color: #d8d8ff;
-            font-size: 11px; min-height: 0; min-width: 0; padding: 0 4px; }
-.poe-stat-on { color: #a8a8ff; font-size: 12px; }
-.poe-pad-focus { background: #2a2820; border-radius: 3px;
-                 box-shadow: inset 0 0 0 1px #e8e154; }
-.poe-stat-off { color: #55534a; font-size: 12px; }
-.poe-btn { background: #1b1a14; border: 1px solid #6b5a24; color: #cfcfc4;
-           font-size: 11px; padding: 2px 10px; }
-.poe-btn:hover { background: #2a2820; }
-.poe-btn:active { background: #3a3526; border-color: #e8e154; }
-.poe-th { color: #9a9786; font-size: 12px; font-weight: bold; }
-.poe-cur-num { color: #fff; font-weight: bold; font-size: 16px; }
-.poe-cur-dim { color: #7f7c6a; font-size: 13px; }
-.poe-cur-th { color: #9a9786; font-size: 14px; font-weight: bold; }
-separator { background: #22211b; min-height: 1px; }
-.poe-drag { background: #1b1a14; border-bottom: 1px solid #3d3a2f; }
-.poe-drag:hover { background: #2a2820; }
-.poe-trend-up { color: #7fc97f; font-weight: bold; font-size: 12px; }
-.poe-trend-down { color: #cf6679; font-weight: bold; font-size: 12px; }
+.poe-badge { font-family: "JetBrains Mono", monospace; color: #bac2de;
+    background: rgba(17,17,27,0.80); border: 1px solid rgba(205,214,244,0.16);
+    padding: 2px 7px; border-radius: 8px; font-size: 11px; }
+.poe-badge-good { font-family: "JetBrains Mono", monospace; color: #a6e3a1;
+    background: rgba(20,38,28,0.88); border: 1px solid rgba(166,227,161,0.50);
+    padding: 2px 7px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+.poe-price { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 13px; }
+.poe-big { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 30px; }
+entry.poe-vbox { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 12px;
+    background: rgba(17,17,27,0.55); border: 1px solid rgba(205,214,244,0.12);
+    border-radius: 8px; min-height: 24px; min-width: 0; padding: 0 6px; box-shadow: none; }
+entry.poe-vbox:focus-within { border-color: #b4befe; }
+.poe-frow { padding: 3px 8px; border-radius: 10px; }
+.poe-stat-on { color: #cdd6f4; font-size: 13px; }
+.poe-stat-off { color: #6c7086; font-size: 13px; }
+.poe-pad-focus { background: rgba(180,190,254,0.10); border-radius: 10px;
+    box-shadow: inset 0 0 0 1px #b4befe; }
+switch.poe-sw { min-width: 28px; min-height: 14px; padding: 2px; border: none;
+    border-radius: 99px; background: #45475a; box-shadow: none; }
+switch.poe-sw:checked { background: #a6e3a1; }
+switch.poe-sw slider { min-width: 14px; min-height: 14px; margin: 0; border: none;
+    border-radius: 99px; background: #11111b; box-shadow: none; }
+switch.poe-sw image { color: transparent; }
+button.poe-btn { background: transparent; color: #cdd6f4; font-size: 12px; font-weight: 500;
+    border: 1px solid rgba(205,214,244,0.14); border-radius: 12px; padding: 8px 16px;
+    box-shadow: none; }
+button.poe-btn:hover { background: rgba(205,214,244,0.06); }
+button.poe-btn:active { background: rgba(205,214,244,0.10); }
+button.poe-btn-primary { background: #b4befe; color: #11111b; border: none; font-weight: 600; }
+button.poe-btn-primary:hover { background: #c6ceff; }
+button.poe-icon-btn { background: rgba(205,214,244,0.06); color: #bac2de; border: none;
+    border-radius: 99px; min-width: 26px; min-height: 26px; padding: 0; box-shadow: none; }
+button.poe-icon-btn:hover, button.poe-icon-btn:checked { background: rgba(205,214,244,0.14); }
+.poe-kbd { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 10px;
+    background: rgba(205,214,244,0.08); border: 1px solid rgba(205,214,244,0.14);
+    border-radius: 5px; padding: 1px 6px; }
+.poe-footer { padding: 8px 12px 8px 16px; border-top: 1px solid rgba(205,214,244,0.07); }
+.poe-settings { background: rgba(17,17,27,0.30); border-radius: 14px; padding: 12px 14px;
+}
+scale trough { background: #45475a; border-radius: 99px; min-height: 4px; border: none; }
+scale highlight { background: #b4befe; border-radius: 99px; }
+scale slider { background: #cdd6f4; min-width: 14px; min-height: 14px; border-radius: 99px;
+    border: none; box-shadow: none; margin: -5px; }
+scale value { color: #b4befe; font-family: "JetBrains Mono", monospace; font-size: 11px; }
+.poe-th { color: #9399b2; font-size: 12px; font-weight: 600; }
+.poe-cur-num { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 16px; }
+.poe-cur-dim { color: #a6adc8; font-size: 13px; }
+.poe-cur-th { color: #9399b2; font-size: 12px; font-weight: 600; }
+separator { background: rgba(205,214,244,0.07); min-height: 1px; }
+.poe-trend-up { color: #a6e3a1; font-weight: 600; font-size: 12px; }
+.poe-trend-down { color: #f38ba8; font-weight: 600; font-size: 12px; }
 """
 
 
@@ -295,22 +348,37 @@ class OverlayPanel:
         self._scroll.set_min_content_width(self._list_size[0])
         self._scroll.set_min_content_height(self._list_size[1])
         self._scroll.set_child(self._list)
-        # Horizontal content: card column left, listings/grid right.
-        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        box.set_margin_top(6)  # gap below the drag strip
-        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        left.append(self._card_slot)
-        left.append(self._header)
-        left.append(self._keybinds())
-        left.append(self._settings())
-        box.append(left)
-        box.append(self._scroll)
-        # Vertical root: drag handle on top, the horizontal content below.
+        # Two columns: item + filters left, summary + listings right.
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        self._left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self._left.add_css_class("poe-col-left")
+        self._left.add_css_class("poe-divide")
+        self._left.append(self._card_slot)
+        self._right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, hexpand=True)
+        self._right.add_css_class("poe-col-right")
+        self._right.append(self._header)
+        wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        wrap.add_css_class("poe-listwrap")
+        wrap.set_overflow(Gtk.Overflow.HIDDEN)  # clip rows to the rounded corners
+        wrap.append(self._scroll)
+        self._right.append(wrap)
+        self._listwrap = wrap
+        # Settings take the listings' place while open, so the panel never
+        # grows taller than the screen.
+        self._drawer = self._settings()
+        self._drawer.set_visible(False)
+        self._right.append(self._drawer)
+        self._right_wanted = True
+        box.append(self._left)
+        box.append(self._right)
+        # Vertical root: title bar (drag strip), columns, settings drawer, footer.
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         root.add_css_class("poe-panel")
-        root.append(draggable.make_drag_handle(self._win, self._get_pos, self._save_pos))
+        root.add_css_class("poe-main")
+        root.set_overflow(Gtk.Overflow.HIDDEN)
+        root.append(self._title_bar())
         root.append(box)
-        root.append(self._resize_grip())
+        root.append(self._footer())
         self._win.set_child(root)
 
         ctl = Gtk.EventControllerKey()
@@ -324,19 +392,33 @@ class OverlayPanel:
         click.connect("pressed", self._on_panel_click)
         self._win.add_controller(click)
 
-    def _keybinds(self) -> Gtk.Widget:
-        """Collapsed key reference under the card. Lives outside _card_slot,
-        so its open/closed state survives the per-lookup rebuilds."""
-        grid = Gtk.Grid(column_spacing=12, row_spacing=2)
-        for i, (keys, action) in enumerate(views.keybind_rows(self._cfg)):
-            grid.attach(_label(f"<b>{_esc(keys)}</b>", "poe-stat-on", wrap=False), 0, i, 1, 1)
-            grid.attach(_label(_esc(action), "poe-dim", wrap=False), 1, i, 1, 1)
-        exp = Gtk.Expander(label="KEYBINDS")
-        exp.add_css_class("poe-label")
-        exp.set_valign(Gtk.Align.END)
-        exp.set_vexpand(True)
-        exp.set_child(grid)
-        return exp
+    def _title_bar(self) -> Gtk.Widget:
+        bar = draggable.make_drag_handle(self._win, self._get_pos, self._save_pos)
+        bar.set_spacing(10)
+        title = _label("Waystone", "poe-title", wrap=False)
+        title.set_hexpand(True)
+        bar.append(title)
+        close = Gtk.Button(icon_name="window-close-symbolic", tooltip_text="Close (Esc / B)")
+        close.add_css_class("poe-icon-btn")
+        close.connect("clicked", lambda _b: self.hide())
+        bar.append(close)
+        return bar
+
+    def _footer(self) -> Gtk.Widget:
+        row = Gtk.Box(spacing=12)
+        row.add_css_class("poe-footer")
+        for keys, action in (("D-pad", "navigate"), ("A", "toggle"), ("B / Esc", "close")):
+            hint = Gtk.Box(spacing=5)
+            hint.append(_label(_esc(keys), "poe-kbd", wrap=False))
+            hint.append(_label(_esc(action), "poe-dim", wrap=False))
+            row.append(hint)
+        row.append(Gtk.Box(hexpand=True))
+        gear = Gtk.ToggleButton(icon_name="emblem-system-symbolic", tooltip_text="Settings")
+        gear.add_css_class("poe-icon-btn")
+        gear.connect("toggled", lambda b: self._show_settings(b.get_active()))
+        row.append(gear)
+        row.append(self._resize_grip())
+        return row
 
     # -- controller navigation --------------------------------------------
 
@@ -410,8 +492,11 @@ class OverlayPanel:
         self._provider.load_from_data(views.scale_css(_CSS.decode(), scale).encode())
 
     def _settings(self) -> Gtk.Widget:
+        drawer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        drawer.add_css_class("poe-settings")
+        drawer.append(_label("SETTINGS", "poe-label", wrap=False))
         row = Gtk.Box(spacing=8)
-        row.append(_label("Text size", "poe-dim", wrap=False))
+        row.append(_label("Text size", "poe-prop", wrap=False))
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0.75, 2.0, 0.05)
         scale.set_value(self._cfg.get("ui_scale", 1.0))
         scale.set_digits(2)
@@ -432,10 +517,16 @@ class OverlayPanel:
 
         scale.connect("value-changed", _changed)
         row.append(scale)
-        exp = Gtk.Expander(label="SETTINGS")
-        exp.add_css_class("poe-label")
-        exp.set_child(row)
-        return exp
+        drawer.append(row)
+        drawer.append(_label("KEYBINDS", "poe-label", wrap=False))
+        grid = Gtk.Grid(column_spacing=14, row_spacing=4)
+        for i, (keys, action) in enumerate(views.keybind_rows(self._cfg)):
+            k = _label(_esc(keys), "poe-kbd", wrap=False)
+            k.set_halign(Gtk.Align.START)
+            grid.attach(k, 0, i, 1, 1)
+            grid.attach(_label(_esc(action), "poe-dim", wrap=False), 1, i, 1, 1)
+        drawer.append(grid)
+        return drawer
 
     def _save_scale(self):
         self._scale_save_id = 0
@@ -448,12 +539,9 @@ class OverlayPanel:
     # -- resize grip ------------------------------------------------------
 
     def _resize_grip(self) -> Gtk.Widget:
-        row = Gtk.Box()
-        row.append(Gtk.Box(hexpand=True))
         grip = Gtk.Label(label="◢")
         grip.add_css_class("poe-dim")
         grip.set_cursor_from_name("se-resize")
-        row.append(grip)
 
         # Gesture on the WINDOW, not the grip: the window's top-left is
         # anchored, so window coordinates stay fixed while it grows. The grip
@@ -490,7 +578,7 @@ class OverlayPanel:
         drag.connect("drag-update", _update)
         drag.connect("drag-end", _end)
         self._win.add_controller(drag)
-        return row
+        return grip
 
     def _set_list_size(self, w, h) -> None:
         w, h = max(300, int(w)), max(200, int(h))
@@ -632,7 +720,7 @@ class OverlayPanel:
         self._overrides = {}
         self._prop_overrides = {}
         self._clear()
-        self._scroll.set_visible(True)
+        self._cols(False, True)
         self._loading_label = _label("checking price…", "poe-dim", wrap=False)
         self._header.append(self._loading_label)
         self._list.append(Gtk.Spinner(spinning=True))
@@ -686,11 +774,17 @@ class OverlayPanel:
         # visually "next to the icon". (The hover-popover _card_header stays 44px.)
         card = views.item_card(result.get("item"))
         prop_rows = views.prop_rows(result)
-        head = Gtk.Box(spacing=8)
-        icon = _icon((card or {}).get("icon"), 128) if card else None
+        head = Gtk.Box(spacing=14)
+        icon = _icon((card or {}).get("icon"), 112) if card else None
         if icon:
-            icon.set_valign(Gtk.Align.START)
-            head.append(icon)
+            tile = Gtk.Box()
+            tile.add_css_class("poe-icon-tile")
+            rarity = (card.get("rarity") or "").lower()
+            if rarity in ("rare", "unique", "magic"):
+                tile.add_css_class(f"poe-icon-tile-{rarity}")
+            tile.set_valign(Gtk.Align.START)
+            tile.append(icon)
+            head.append(tile)
         info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         info.set_hexpand(True)
         if card:
@@ -700,11 +794,14 @@ class OverlayPanel:
                 info.append(_label(_esc(card["base"]), "poe-base", wrap=False))
         # Props (Quality/Evasion/ES/Armour/RW/ilvl etc.) render directly under the
         # name/base block, same filter-row widget as stats but routed to {"p": key}.
-        if prop_rows:
-            for r in prop_rows:
-                info.append(self._filter_row(r))
+        info.set_valign(Gtk.Align.CENTER)
         head.append(info)
         box.append(head)
+        # Props get the full column width; beside the icon they wrap per word.
+        if prop_rows:
+            box.append(_label("PROPERTIES", "poe-label", wrap=False))
+            for r in prop_rows:
+                box.append(self._filter_row(r))
 
         for group_label, rows in views.stat_groups(result):
             box.append(_label(_esc(group_label.upper()), "poe-label", wrap=False))
@@ -722,9 +819,11 @@ class OverlayPanel:
                 box.append(_label(_esc(line["text"]), "poe-stat-off"))
 
         # Search button + busy spinner row
-        btn_row = Gtk.Box(spacing=6, orientation=Gtk.Orientation.HORIZONTAL)
-        search_btn = Gtk.Button(label="Search")
+        btn_row = Gtk.Box(spacing=8, orientation=Gtk.Orientation.HORIZONTAL)
+        btn_row.set_margin_top(8)
+        search_btn = Gtk.Button(label="Search", hexpand=True)
         search_btn.add_css_class("poe-btn")
+        search_btn.add_css_class("poe-btn-primary")
         spinner = Gtk.Spinner()
         spinner.set_visible(False)
         self._busy_spinner = spinner
@@ -741,27 +840,36 @@ class OverlayPanel:
         btn_row.append(spinner)
         box.append(btn_row)
 
-        # Min-price summary at the card bottom: "N <16px icon>" left, "M listings"
-        # right (hexpand spacer between). Replaces the old _header_price strip.
-        summary = views.price_summary(result)
-        sum_row = Gtk.Box(spacing=6)
-        sum_row.add_css_class("poe-row")
-        if summary["min"] is not None:
-            sum_row.append(_label(f"<b>{_esc(summary['min'])} ×</b>", "poe-price", wrap=False))
-            icon = _icon(summary["icon"], 16)
-            if icon:
-                sum_row.append(icon)
-            elif summary["currency"]:
-                sum_row.append(_label(_esc(summary["currency"]), "poe-dim", wrap=False))
-        sum_row.append(Gtk.Box(hexpand=True))
-        sum_row.append(_label(_esc(summary["count"]), "poe-dim", 1.0, wrap=False))
-        box.append(sum_row)
         return box
+
+    def _summary(self, result: dict) -> Gtk.Widget:
+        """Lowest listing, big, over the listings column; count on the right."""
+        summary = views.price_summary(result)
+        row = Gtk.Box(spacing=8)
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        left.append(_label("Lowest listing", "poe-dim", wrap=False))
+        price = Gtk.Box(spacing=8)
+        if summary["min"] is not None:
+            price.append(_label(_esc(summary["min"]), "poe-big", wrap=False))
+            icon = _icon(summary["icon"], 28)
+            if icon:
+                price.append(icon)
+            elif summary["currency"]:
+                price.append(_label(_esc(summary["currency"]), "poe-base", wrap=False))
+        else:
+            price.append(_label("—", "poe-big", wrap=False))
+        left.append(price)
+        row.append(left)
+        row.append(Gtk.Box(hexpand=True))
+        count = _label(_esc(summary["count"]), "poe-dim", 1.0, wrap=False)
+        count.set_valign(Gtk.Align.END)
+        row.append(count)
+        return row
 
     def _trade_button(self, result: dict) -> Gtk.Widget:
         """Opens this result on pathofexile.com in the default browser. The
         URL is built at click time so a league switch since render is honored."""
-        btn = Gtk.Button(label="Trade site")
+        btn = Gtk.Button(label="Trade site ↗", hexpand=True)
         btn.add_css_class("poe-btn")
 
         def _on_click(_btn):
@@ -793,10 +901,13 @@ class OverlayPanel:
         enabled = r["enabled"]
         css = "poe-stat-on" if enabled else "poe-stat-off"
 
-        row = Gtk.Box(spacing=6)
-        row.add_css_class(css)
+        row = Gtk.Box(spacing=10)
+        row.add_css_class("poe-frow")
+        sw = Gtk.Switch(active=enabled, valign=Gtk.Align.CENTER, focusable=False)
+        sw.add_css_class("poe-sw")
+        row.append(sw)
 
-        text = Gtk.Label(xalign=0.0)
+        text = Gtk.Label(xalign=0.0, hexpand=True)
         # Bounded soft-wrap: max_width_chars caps natural width so the
         # GTK min>natural measure warning cannot return (wrap=True alone,
         # with no upper bound, triggers it on wide stat strings).
@@ -807,8 +918,7 @@ class OverlayPanel:
         # ("30 to Dexterity", "Item Level 80"); falls back to the raw template.
         text.set_text(r.get("label") or r["text"])  # plain text, no markup
         text.add_css_class(css)
-
-        spacer = Gtk.Box(hexpand=True)
+        row.append(text)
 
         # Roll-less stats (value is None) have no number to filter on, so they get
         # a fixed-width placeholder instead of a dead, useless min-Entry.
@@ -816,16 +926,13 @@ class OverlayPanel:
             placeholder = Gtk.Label(label="—", width_chars=4)
             placeholder.add_css_class("poe-dim")
             row.append(placeholder)
-            row.append(text)
-            row.append(spacer)
         else:
-            entry = Gtk.Entry(width_chars=4)
+            entry = Gtk.Entry(width_chars=4, valign=Gtk.Align.CENTER)
             entry.set_max_width_chars(4)
             entry.add_css_class("poe-vbox")
             entry.set_text(r["min"] if r["min"] is not None else "")
+            entry.set_alignment(0.5)
             row.append(entry)
-            row.append(text)
-            row.append(spacer)
 
             def _on_changed(_e):
                 raw = entry.get_text().strip()
@@ -851,23 +958,26 @@ class OverlayPanel:
                 v = views.step_min(cur, direction)
                 entry.set_text(str(int(v)) if float(v).is_integer() else str(v))
 
-        def _on_toggle(_g, _n, _x, _y):
-            new_enabled = not store.get(key, {}).get("enabled", enabled)
-            store.setdefault(key, {})["enabled"] = new_enabled
-            new_css = "poe-stat-on" if new_enabled else "poe-stat-off"
-            old_css = "poe-stat-off" if new_enabled else "poe-stat-on"
-            for w in (row, text):
-                w.remove_css_class(old_css)
-                w.add_css_class(new_css)
+        # The switch is the single source of truth; text click and pad A flip it.
+        def _on_switch(_sw, _pspec):
+            on = sw.get_active()
+            store.setdefault(key, {})["enabled"] = on
+            text.remove_css_class("poe-stat-off" if on else "poe-stat-on")
+            text.add_css_class("poe-stat-on" if on else "poe-stat-off")
             self._schedule_requery()
+
+        sw.connect("notify::active", _on_switch)
+
+        def _flip(*_):
+            sw.set_active(not sw.get_active())
 
         # Gesture on the text label only — Entry clicks must not toggle.
         click = Gtk.GestureClick()
-        click.connect("pressed", _on_toggle)
+        click.connect("pressed", _flip)
         text.add_controller(click)
         self._nav.append({
             "widget": row,
-            "activate": lambda: _on_toggle(None, 0, 0, 0),
+            "activate": _flip,
             "adjust": _adjust if r["value"] is not None else None,
         })
         return row
@@ -878,8 +988,9 @@ class OverlayPanel:
         # pending user intent across requeries (cleared only in show_loading).
         # _clear stops/hides the busy spinner before we rebuild.
         self._clear()
-        self._scroll.set_visible(True)
+        self._cols(True, True)
         self._card_slot.append(self._interactive_card(result))
+        self._header.append(self._summary(result))
         for r in views.price_rows(result):
             self._list.append(self._price_row(r))
         self._nav_highlight()
@@ -895,10 +1006,11 @@ class OverlayPanel:
         # slot; the listings scroll is hidden so the unanchored layer window
         # shrinks toward the narrow content instead of the two-column layout.
         self._clear()
-        self._scroll.set_visible(False)
+        self._cols(True, False)
         v = views.currency_view(result)
         self._card_slot.append(build_currency_card(v))
         row = Gtk.Box()
+        row.set_margin_top(14)
         row.append(self._trade_button(result))
         self._card_slot.append(row)
         self._nav_highlight()
@@ -913,7 +1025,7 @@ class OverlayPanel:
         (views.unique_rows), valuable rows highlighted. `elapsed` = hotkey
         press to panel delivery, shown so perceived latency stays honest."""
         self._clear()
-        self._scroll.set_visible(True)
+        self._cols(False, True)
         rows = views.unique_rows(matches, min_exalted)
         timing = f" — {elapsed:.1f}s" if elapsed is not None else ""
         self._header.append(
@@ -943,10 +1055,24 @@ class OverlayPanel:
 
     def show_error(self, message: str) -> None:
         self._clear()
-        self._scroll.set_visible(True)
+        self._cols(False, True)
         self._list.append(_label(_esc(message), "poe-dim"))
         if self.is_visible():
             self._present()
+
+    def _show_settings(self, on: bool) -> None:
+        self._drawer.set_visible(on)
+        self._listwrap.set_visible(not on)
+        self._right.set_visible(on or self._right_wanted)
+        (self._left.add_css_class if self._right.get_visible() else self._left.remove_css_class)("poe-divide")
+        self._settle_size()
+
+    def _cols(self, left: bool, right: bool) -> None:
+        self._right_wanted = right
+        self._left.set_visible(left)
+        self._right.set_visible(right or self._drawer.get_visible())
+        # Divider only between two visible columns.
+        (self._left.add_css_class if self._right.get_visible() else self._left.remove_css_class)("poe-divide")
 
     def is_visible(self) -> bool:
         return self._win.get_visible()
