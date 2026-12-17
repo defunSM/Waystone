@@ -22,6 +22,7 @@ DEFAULTS = {
         # With the coarse-to-fine pyramid, full-corpus scans run ~1.2s, so
         # the filter buys ~0.6s for that risk. 0 = off (recommended).
     "ui_scale": 1.0,  # overlay text size multiplier (panel Settings slider)
+    "auto_search": False,  # re-search on every mod toggle / minimum change
 }
 
 
@@ -56,6 +57,11 @@ unique_scan_min_price = {unique_scan_min_price}
 
 # Overlay text size multiplier; the panel's Settings slider writes this.
 ui_scale = {ui_scale}
+
+# Re-search on every mod toggle or minimum change. Off by default: each
+# change is a trade request, and the trade site rate-limits. When off, press
+# Search. The panel's Settings switch writes this.
+auto_search = {auto_search_toml}
 """
 
 
@@ -106,6 +112,10 @@ def save_ui_scale(p: pathlib.Path | None, scale: float) -> None:
     _save_line(p, "ui_scale", repr(round(float(scale), 2)))
 
 
+def save_auto_search(p: pathlib.Path | None, on: bool) -> None:
+    _save_line(p, "auto_search", "true" if on else "false")
+
+
 def load(p: pathlib.Path | None = None) -> dict:
     if p is None:
         p = default_path()
@@ -118,6 +128,6 @@ def load(p: pathlib.Path | None = None) -> dict:
     else:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.touch(mode=0o600)
-        p.write_text(TEMPLATE.format(**DEFAULTS))
+        p.write_text(TEMPLATE.format(**DEFAULTS, auto_search_toml=str(DEFAULTS["auto_search"]).lower()))
         _LOG.info("wrote default config to %s", p)
     return cfg

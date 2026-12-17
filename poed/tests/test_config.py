@@ -120,3 +120,11 @@ def test_save_ui_scale_appends_when_missing(tmp_path):
     config.save_ui_scale(p, 0.9)
     assert config.load(p)["ui_scale"] == 0.9
     assert config.load(p)["league"] == "Standard"
+
+
+def test_auto_search_defaults_off_and_saves(tmp_path):
+    p = tmp_path / "config.toml"
+    assert config.load(p)["auto_search"] is False   # template default
+    config.save_auto_search(p, True)
+    assert "auto_search = true\n" in p.read_text()
+    assert config.load(p)["auto_search"] is True

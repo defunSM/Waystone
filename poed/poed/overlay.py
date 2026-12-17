@@ -555,6 +555,24 @@ class OverlayPanel:
         scale.connect("value-changed", _changed)
         row.append(scale)
         drawer.append(row)
+        auto = Gtk.Box(spacing=10)
+        sw = Gtk.Switch(active=bool(self._cfg.get("auto_search", False)),
+                        valign=Gtk.Align.CENTER)
+        sw.add_css_class("poe-sw")
+        auto.append(sw)
+        auto.append(_label("Search automatically when a mod changes", "poe-prop", wrap=False))
+        drawer.append(auto)
+        drawer.append(_label("Off: press Search after changing mods. Each search is a "
+                             "trade request, and the trade site rate-limits.", "poe-dim"))
+
+        def _auto_changed(s, _p):
+            self._cfg["auto_search"] = s.get_active()
+            try:
+                config.save_auto_search(None, s.get_active())
+            except OSError as e:
+                _LOG.warning("could not persist auto_search: %s", e)
+
+        sw.connect("notify::active", _auto_changed)
         drawer.append(_label("KEYBINDS", "poe-label", wrap=False))
         grid = Gtk.Grid(column_spacing=14, row_spacing=4)
         for i, (keys, action) in enumerate(views.keybind_rows(self._cfg)):
@@ -848,6 +866,8 @@ class OverlayPanel:
 
     def _schedule_requery(self) -> None:
         self._cancel_requery()
+        if not self._cfg.get("auto_search", False):
+            return  # changes wait for Search (rate limits); overrides are kept
 
         def _fire():
             self._requery_id = 0
