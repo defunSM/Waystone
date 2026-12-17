@@ -590,3 +590,16 @@ it("keeps local weapon mods as toggleable stats, off by default", async () => {
   expect(on.stats[cold].enabled).toBe(true);
   expect(JSON.stringify((on.query as any).query.stats)).not.toBe(offStats);
 });
+
+it("borrows a missing item icon from a same-base listing", async () => {
+  const { listingIcon } = await import("../src/price");
+  const listings = [
+    { displayItem: { title: ["Doom Edge", "Spiked Greatsword"], iconPath: "/x.png" } },
+    { displayItem: { title: ["Gale Bite", "Claymore"], iconPath: "/claymore.png" } },
+  ];
+  expect(listingIcon({ name: "Corruption Scratch", baseType: "Claymore", rarity: "Rare" }, listings))
+    .toBe("/claymore.png");
+  expect(listingIcon({ name: "Gale Bite", baseType: "Claymore", rarity: "Unique" }, listings))
+    .toBe("/claymore.png");
+  expect(listingIcon({ name: "x", baseType: "Stone Greatsword", rarity: "Rare" }, listings)).toBeNull();
+});

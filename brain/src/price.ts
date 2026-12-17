@@ -399,5 +399,22 @@ export async function priceCheck(
     ),
   ]);
 
+  if (card && !card.iconPath) card.iconPath = listingIcon(card, listings);
+
   return { kind: "price" as const, total: list.total, id: list.id, item: card, listings, stats, props };
+}
+
+/** EE2's item data has no icon for ~1/4 of bases (icon "%NOT_FOUND%", e.g.
+ *  Claymore). Listings carry the trade site's own icon: borrow one from a
+ *  listing of the same base (rares) or the same unique. */
+export function listingIcon(
+  card: { name: string; baseType?: string; rarity?: string },
+  listings: Array<{ displayItem?: { title?: string[]; iconPath?: string | null } }>,
+): string | null {
+  const want = card.rarity === "Unique" ? card.name : (card.baseType ?? card.name);
+  for (const l of listings) {
+    const t = l.displayItem?.title ?? [];
+    if (l.displayItem?.iconPath && t.includes(want)) return l.displayItem.iconPath;
+  }
+  return null;
 }
