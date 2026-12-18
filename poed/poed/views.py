@@ -509,6 +509,7 @@ def keybind_rows(cfg: dict) -> list[tuple[str, str]]:
         (f"{niri_key(cfg['hotkey_price'])}  /  Share", "Price check hovered item"),
         ("Alt+X", "Scan screen for uniques"),
         ("Alt+S", "Scan the Currency stash tab (stash tracker)"),
+        ("Alt+W", "Home: net worth, recent lookups, notes"),
         ("Esc  /  B", "Close panel"),
         ("Click mod text", "Toggle mod on/off in search"),
         ("Click item icon", "Open item on poe2wiki"),

@@ -138,6 +138,23 @@ button.poe-league-item:hover { background: rgba(205,214,244,0.08); }
 .poe-stat-num { font-family: "JetBrains Mono", monospace; color: #cdd6f4; font-size: 26px; }
 .poe-kbd-plain { font-family: "JetBrains Mono", monospace; color: #9399b2; font-size: 12px; }
 separator { background: rgba(205,214,244,0.07); min-height: 1px; }
+.poe-tabs { background: rgba(17,17,27,0.45); border-radius: 12px; padding: 3px; }
+button.poe-tab { background: transparent; color: #a6adc8; border: none; box-shadow: none;
+  border-radius: 9px; padding: 3px 12px; min-height: 0; font-size: 12px; font-weight: 500; }
+button.poe-tab:hover { background: rgba(205,214,244,0.06); }
+button.poe-tab.poe-tab-on { background: rgba(180,190,254,0.16); color: #b4befe; font-weight: 600; }
+.poe-note { background: rgba(205,214,244,0.035); border: 1px solid rgba(205,214,244,0.05);
+  border-radius: 12px; padding: 8px 10px; }
+.poe-note-pinned { background: rgba(205,214,244,0.07); border-color: rgba(205,214,244,0.12); }
+.poe-note-when { color: #9399b2; font-size: 11px; }
+.poe-note-pinned .poe-note-when { color: #f9e2af; }
+.poe-note-text { color: #cdd6f4; font-size: 13px; }
+entry.poe-note-entry { color: #cdd6f4; font-size: 13px; background: rgba(17,17,27,0.5);
+  border: 1px solid rgba(180,190,254,0.30); border-radius: 12px; padding: 4px 10px; min-height: 30px; box-shadow: none; }
+entry.poe-note-entry:focus-within { border-color: #b4befe; }
+.poe-rare { color: #f9e2af; }
+.poe-currency { color: #94e2d5; }
+.poe-uniq { color: #fab387; }
 .poe-trend-up { color: #a6e3a1; font-weight: 600; font-size: 12px; }
 .poe-trend-down { color: #f38ba8; font-weight: 600; font-size: 12px; }
 """
@@ -354,6 +371,11 @@ class OverlayPanel:
         self._loginbox = None
         self._league_names: list[str] = []
         self.on_league_change = None  # set by the app: league picked in the title bar
+        self.on_nav = None    # set by the app: a title-bar tab, "home"/"price"/"stash"
+        self.on_home = None   # set by the app: Home actions, (action, arg)
+        self._tabs: dict[str, Gtk.Button] = {}
+        self._home: dict | None = None
+        self._home_filter = "all"
         self._requery_id = 0
         self._popovers: list = []
         self._active_pop = None
@@ -479,6 +501,15 @@ class OverlayPanel:
         bar.set_spacing(10)
         bar.append(_label("Waystone", "poe-title", wrap=False))
         bar.append(self._league_pill())
+        tabs = Gtk.Box(spacing=2, valign=Gtk.Align.CENTER)
+        tabs.add_css_class("poe-tabs")
+        for key, text in (("home", "Home"), ("price", "Price check"), ("stash", "Stash")):
+            b = Gtk.Button(label=text)
+            b.add_css_class("poe-tab")
+            b.connect("clicked", lambda _b, k=key: self.on_nav and self.on_nav(k))
+            tabs.append(b)
+            self._tabs[key] = b
+        bar.append(tabs)
         bar.append(Gtk.Box(hexpand=True))
         self._login_slot = Gtk.Box()  # LoginBox pill, see attach_loginbox
         bar.append(self._login_slot)
@@ -1307,6 +1338,14 @@ class OverlayPanel:
         })
         return row
 
+    def set_tab(self, key: str | None) -> None:
+        """Highlight the title-bar tab for the view on screen (None: none)."""
+        for k, b in self._tabs.items():
+            if k == key:
+                b.add_css_class("poe-tab-on")
+            else:
+                b.remove_css_class("poe-tab-on")
+
     def show_price(self, result: dict) -> None:
         # NOTE: overrides are NOT cleared here — requery responses re-render and
         # brain echoes effective state, so self._overrides stays the source of
@@ -1314,6 +1353,7 @@ class OverlayPanel:
         # _clear stops/hides the busy spinner before we rebuild.
         self._clear()
         self._cols(True, True)
+        self.set_tab("price")
         self._result = result  # listing rows open its trade search
         self._card_slot.append(self._interactive_card(result))
         self._header.append(self._summary(result))
@@ -1333,6 +1373,7 @@ class OverlayPanel:
         # shrinks toward the narrow content instead of the two-column layout.
         self._clear()
         self._cols(True, False)
+        self.set_tab("price")
         v = views.currency_view(result)
         self._card_slot.append(build_currency_card(v))
         row = Gtk.Box()
@@ -1352,6 +1393,7 @@ class OverlayPanel:
         press to panel delivery, shown so perceived latency stays honest."""
         self._clear()
         self._cols(False, True)
+        self.set_tab(None)
         rows = views.unique_rows(matches, min_exalted)
         timing = f" — {elapsed:.1f}s" if elapsed is not None else ""
         self._header.append(
@@ -1384,6 +1426,7 @@ class OverlayPanel:
         came from on the left; the holdings table on the right."""
         self._clear()
         self._cols(True, True)
+        self.set_tab("stash")
         fmt = lambda x, d=1: f"{x:,.{d}f}"
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
 
@@ -1491,6 +1534,155 @@ class OverlayPanel:
         # No sideways scrolling: the panel grows to fit every column.
         self._scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         self._present()
+
+    def show_home(self, v: dict) -> None:
+        """Home: stash net worth and notes on the left, recent lookups on the
+        right. v = {"stash": summary|None, "stash_when": str, "lookups": [...],
+        "notes": [...]} (see App.home_view)."""
+        self._clear()
+        self._cols(True, True)
+        self.set_tab("home")
+        self._home = v
+        act = lambda action, arg=None: self.on_home and self.on_home(action, arg)
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        left.set_size_request(340, -1)
+
+        tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        tile.add_css_class("poe-stat")
+        tile.append(_label("Stash net worth · currency tab", "poe-dim", wrap=False))
+        st = v.get("stash")
+        if st:
+            big = Gtk.Box(spacing=8)
+            big.append(_label(_esc(f"{st['worth_div']:,.1f}"), "poe-big", wrap=False))
+            unit = _label('<span foreground="#89dceb">divine</span>', "poe-cur-dim", wrap=False)
+            unit.set_valign(Gtk.Align.BASELINE)
+            big.append(unit)
+            tile.append(big)
+            tile.append(_label(_esc(f"≈ {st['worth_ex']:,.0f} exalted"), "poe-kbd-plain", wrap=False))
+            if st.get("delta_div") is not None:
+                up = st["delta_div"] >= 0
+                pct = f" ({st['delta_pct']:+.1f}%)" if st.get("delta_pct") is not None else ""
+                tile.append(_label(_esc(f"{'▲' if up else '▼'} {abs(st['delta_div']):,.1f} div{pct} this week"),
+                                   "poe-trend-up" if up else "poe-trend-down", wrap=False))
+        else:
+            tile.append(_label("No stash scan yet: open the Currency tab in your stash and press Alt+S.",
+                               "poe-dim"))
+        foot = Gtk.Box(spacing=8)
+        foot.set_margin_top(6)
+        foot.append(_label(_esc(v.get("stash_when", "")), "poe-dim", wrap=False))
+        foot.append(Gtk.Box(hexpand=True))
+        if st:
+            open_stash = Gtk.Button(label="Open stash")
+            open_stash.add_css_class("poe-btn")
+            open_stash.add_css_class("poe-btn-primary")
+            open_stash.connect("clicked", lambda _b: act("stash"))
+            foot.append(open_stash)
+            self._nav.append({"widget": open_stash, "activate": lambda: act("stash"), "side": "left"})
+        tile.append(foot)
+        left.append(tile)
+        if st and len(st.get("history", [])) >= 2:
+            left.append(_rate_chart({"history": st["history"], "days": st["days"], "have": "divine",
+                                     "title": f"{len(st['history'])} scans this week · in divine"}))
+
+        left.append(_label("NOTES", "poe-label", wrap=False))
+        for n in v.get("notes", []):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            box.add_css_class("poe-note")
+            if n.get("pinned"):
+                box.add_css_class("poe-note-pinned")
+            top = Gtk.Box(spacing=4)
+            top.append(_label(_esc(("Pinned · " if n.get("pinned") else "") + n["when"]), "poe-note-when", wrap=False))
+            top.append(Gtk.Box(hexpand=True))
+            for icon, tip, action in (("view-pin-symbolic", "Unpin" if n.get("pinned") else "Pin", "pin"),
+                                      ("user-trash-symbolic", "Delete note", "delete")):
+                b = Gtk.Button(icon_name=icon, tooltip_text=tip)
+                b.add_css_class("poe-icon-btn")
+                b.connect("clicked", lambda _b, a=action, t=n["t"]: act(a, t))
+                top.append(b)
+            box.append(top)
+            text = _label(_esc(n["text"]), "poe-note-text")
+            text.set_max_width_chars(40)
+            box.append(text)
+            left.append(box)
+        entry = Gtk.Entry(placeholder_text="Write a note…", hexpand=True)
+        entry.add_css_class("poe-note-entry")
+
+        def _add(*_):
+            text = entry.get_text().strip()
+            if text:
+                act("note", text)
+
+        entry.connect("activate", _add)
+        add = Gtk.Button(label="Add")
+        add.add_css_class("poe-pill-btn")
+        add.connect("clicked", _add)
+        row = Gtk.Box(spacing=8)
+        row.append(entry)
+        row.append(add)
+        left.append(row)
+        self._card_slot.append(left)
+
+        head = Gtk.Box(spacing=10)
+        head.append(_label("RECENT LOOKUPS", "poe-label", wrap=False))
+        head.append(_label(_esc(f"last {len(v.get('lookups', []))} · this league"), "poe-dim", wrap=False))
+        head.append(Gtk.Box(hexpand=True))
+        filt = Gtk.Box(spacing=2)
+        filt.add_css_class("poe-tabs")
+        for key, text in (("all", "All"), ("gear", "Gear"), ("unique", "Uniques"), ("currency", "Currency")):
+            b = Gtk.Button(label=text)
+            b.add_css_class("poe-tab")
+            if key == self._home_filter:
+                b.add_css_class("poe-tab-on")
+            b.connect("clicked", lambda _b, k=key: self._set_home_filter(k))
+            filt.append(b)
+        head.append(filt)
+        self._header.append(head)
+        self._fill_lookups()
+        self._present()
+
+    def _set_home_filter(self, key: str) -> None:
+        self._home_filter = key
+        if self._home is not None:
+            self.show_home(self._home)
+
+    def _fill_lookups(self) -> None:
+        act = lambda action, arg=None: self.on_home and self.on_home(action, arg)
+        rows = [e for e in (self._home or {}).get("lookups", [])
+                if self._home_filter == "all" or e["kind"] == self._home_filter]
+        if not rows:
+            self._list.append(_label("No lookups yet: price-check an item with Alt+Z or Share."
+                                     if self._home_filter == "all" else "None of this type yet.", "poe-dim"))
+            return
+        grid = Gtk.Grid(column_spacing=14, row_spacing=10)
+        grid.set_margin_end(10)
+        grid.set_margin_start(10)
+        for c, h in enumerate(("When", "Item", "Priced at", "Now", "")):
+            grid.attach(_label(_esc(h), "poe-cur-th", xalign=1.0 if c in (2, 3) else 0.0, wrap=False), c, 0, 1, 1)
+        css = {"Unique": "poe-uniq", "Rare": "poe-rare", "Currency": "poe-currency"}
+        for i, e in enumerate(rows, start=1):
+            grid.attach(_label(_esc(e["when"]), "poe-dim", wrap=False), 0, i, 1, 1)
+            item = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            item.set_hexpand(True)
+            name = _label(f"<b>{_esc(e['name'])}</b>", css.get(e.get("rarity"), "poe-prop"), wrap=False)
+            name.set_ellipsize(Pango.EllipsizeMode.END)
+            name.set_width_chars(18)
+            item.append(name)
+            sub = _label(_esc(e.get("sub", "")), "poe-base", wrap=False)
+            sub.set_ellipsize(Pango.EllipsizeMode.END)
+            item.append(sub)
+            grid.attach(item, 1, i, 1, 1)
+            grid.attach(_label(_esc(e["price"]), "poe-kbd-plain", xalign=1.0, wrap=False), 2, i, 1, 1)
+            d = e.get("dir", 0)
+            now = ("▲ " if d > 0 else "▼ " if d < 0 else "") + e["now"]
+            grid.attach(_label(_esc(now), "poe-trend-up" if d > 0 else "poe-trend-down" if d < 0 else "poe-kbd-plain",
+                               xalign=1.0, wrap=False), 3, i, 1, 1)
+            btn = Gtk.Button(label="Open", valign=Gtk.Align.CENTER, tooltip_text="Price-check it again")
+            btn.add_css_class("poe-pill-btn")
+            btn.connect("clicked", lambda _b, x=e: act("open", x))
+            grid.attach(btn, 4, i, 1, 1)
+            self._nav.append({"widget": btn, "activate": lambda x=e: act("open", x),
+                              "side": "right", "scroll": True})
+        self._list.append(grid)
 
     def show_error(self, message: str) -> None:
         self._clear()

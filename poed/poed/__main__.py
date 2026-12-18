@@ -15,6 +15,7 @@ import logging
 import signal
 import threading
 import time
+from datetime import datetime
 
 import gi
 
@@ -28,7 +29,7 @@ from poed import config
 from poed import log as log_mod
 from poed import capture
 from poed import sessid as sessid_mod
-from poed import stashlog, stashscan
+from poed import history, stashlog, stashscan
 from poed.badges import BadgeLayer
 from poed import brain as brain_module
 from poed.brain import Brain
@@ -43,6 +44,16 @@ from poed.positions import PositionStore
 
 _REHOVER_MS = 150  # pointer back to the game after the panel hides
 
+def _note_when(t, now):
+    """"14:20" today, "Yesterday", else "Mar 4"."""
+    d, today = datetime.fromtimestamp(t), datetime.fromtimestamp(now)
+    if d.date() == today.date():
+        return d.strftime("%H:%M")
+    if (today.date() - d.date()).days == 1:
+        return "Yesterday"
+    return d.strftime("%b %-d")
+
+
 class App:
     def __init__(self, application, cfg, brain, positions, binds, login_state):
         self.application = application
@@ -56,6 +67,7 @@ class App:
         self.badges = None
         self.in_flight = False
         self.last_clipboard = None
+        self.last_result = None  # the Price check tab shows it again
         self.gen = 0
         # Kept so the event-stream child isn't GC'd while alive.
         self._events = None
@@ -68,6 +80,7 @@ class App:
         # so a slow in-flight requery can't clobber a fresh price view.
         if gen != self.gen:
             return GLib.SOURCE_REMOVE
+        self.last_result = result
         if result.get("kind") == "currency":
             self.panel.show_currency(result)
         else:
@@ -116,16 +129,131 @@ class App:
                 return
             # Only now open the panel (see on_activated).
             GLib.idle_add(self._show_loading, gen)
-            self.last_clipboard = text
-            result = self.brain.request(
-                {"cmd": "price", "clipboard": text, "league": self.cfg["league"]},
-                on_progress=lambda stage: GLib.idle_add(self._progress, gen, stage),
-            )
-            GLib.idle_add(self._deliver, gen, result)
+            self._price_text(text, gen)
         except (RuntimeError, OSError, TimeoutError) as e:
             GLib.idle_add(self._deliver_error, gen, str(e))
         finally:
             self.in_flight = False
+
+    def _price_text(self, text, gen):
+        """Price item text, show it, and save it to the lookup history."""
+        self.last_clipboard = text
+        result = self.brain.request(
+            {"cmd": "price", "clipboard": text, "league": self.cfg["league"]},
+            on_progress=lambda stage: GLib.idle_add(self._progress, gen, stage),
+        )
+        GLib.idle_add(self._deliver, gen, result)
+        try:
+            entry = history.record(result, text, self.cfg["league"])
+            if entry is not None:
+                history.add_lookup(entry)
+        except OSError as e:
+            _LOG.warning("lookup history not saved: %s", e)
+
+    # -- Home screen and title-bar tabs -------------------------------------
+
+    def _rows(self):
+        """poe2scout rows (warm after startup: milliseconds)."""
+        return self.brain.request({"cmd": "uniqueprices", "league": self.cfg["league"]}, timeout=120.0)
+
+    def _stash_view(self, rows):
+        league = self.cfg["league"]
+        snaps = [s for s in stashlog.load() if s.get("league") == league]
+        if not snaps:
+            return None, None
+        trends = {n: r.get("trend") for n, r in rows.items() if r.get("trend") is not None}
+        return stashlog.summary(snaps, trends), snaps[-1]["t"]
+
+    def home_view(self, rows):
+        now = time.time()
+        stash, t = self._stash_view(rows)
+        lookups = []
+        for e in history.load_lookups(self.cfg["league"]):
+            price_now, d = history.now_price(e, rows)
+            lookups.append({**e, "when": history.ago(e["t"], now), "now": price_now, "dir": d})
+        notes = [{**n, "when": _note_when(n["t"], now)} for n in history.load_notes()]
+        when = ""
+        if t is not None:
+            a = history.ago(t, now)
+            when = "Last scan just now" if a == "now" else f"Last scan {a} ago"
+        return {"stash": stash, "stash_when": when, "lookups": lookups, "notes": notes}
+
+    def open_home(self):
+        self.gen += 1
+        gen = self.gen
+        self.panel.show_loading()
+
+        def run():
+            try:
+                v = self.home_view(self._rows())
+            except (RuntimeError, OSError, TimeoutError) as e:
+                GLib.idle_add(self._deliver_error, gen, str(e))
+                return
+            GLib.idle_add(lambda: (gen == self.gen and self.panel.show_home(v), False)[1])
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def open_stash_view(self):
+        """The last saved scan, re-summarised; no new screenshot."""
+        self.gen += 1
+        gen = self.gen
+        self.panel.show_loading()
+
+        def run():
+            try:
+                view, _t = self._stash_view(self._rows())
+            except (RuntimeError, OSError, TimeoutError) as e:
+                GLib.idle_add(self._deliver_error, gen, str(e))
+                return
+            if view is None:
+                GLib.idle_add(self._deliver_error, gen,
+                              "no stash scan yet: open your stash on the Currency tab, then press Alt+S")
+            else:
+                GLib.idle_add(self._deliver_stash, gen, view, 0, 0)
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def on_nav(self, tab):
+        if tab == "home":
+            self.open_home()
+        elif tab == "stash":
+            self.open_stash_view()
+        elif self.last_result is not None:
+            self.gen += 1  # a late requery must not replace this
+            self._deliver(self.gen, self.last_result)
+        else:
+            self.panel.show_error("no price check yet: hover an item and press Alt+Z (or Share)")
+
+    def on_home(self, action, arg):
+        try:
+            if action == "note":
+                history.add_note(arg)
+            elif action == "pin":
+                history.toggle_pin(arg)
+            elif action == "delete":
+                history.delete_note(arg)
+        except OSError as e:
+            _LOG.warning("notes not saved: %s", e)
+        if action in ("note", "pin", "delete"):
+            self.open_home()
+        elif action == "stash":
+            self.open_stash_view()
+        elif action == "open" and not self.in_flight:
+            # Re-price from the saved item text: no copy, no game needed.
+            self.gen += 1
+            gen = self.gen
+            self.in_flight = True
+            self.panel.show_loading()
+
+            def run():
+                try:
+                    self._price_text(arg["clipboard"], gen)
+                except (RuntimeError, OSError, TimeoutError) as e:
+                    GLib.idle_add(self._deliver_error, gen, str(e))
+                finally:
+                    self.in_flight = False
+
+            threading.Thread(target=run, daemon=True).start()
 
     def on_requery(self, overrides):
         # Returns True when dispatched, False when dropped — the overlay
@@ -299,6 +427,10 @@ class App:
             return
         if panel is None:
             return
+        if shortcut_id == "home":
+            if not self.in_flight:
+                self.open_home()
+            return
         if self.in_flight:
             return
         # Focus guard applies to price-check only: it injects Ctrl+C into the
@@ -434,6 +566,8 @@ class App:
         # POESESSID live; the value itself is never persisted).
         self.resume_login()
         self.panel.on_league_change = self.on_league_changed
+        self.panel.on_nav = self.on_nav
+        self.panel.on_home = self.on_home
         self.badges = BadgeLayer(application)
 
         def fetch_leagues():
@@ -471,7 +605,7 @@ class App:
             while b"\n" in fifo_buf:
                 line, fifo_buf = fifo_buf.split(b"\n", 1)
                 sid = line.decode("utf-8", "replace").strip()
-                if sid in ("price-check", "unique-scan", "stash-scan", "panel-close"):
+                if sid in ("price-check", "unique-scan", "stash-scan", "home", "panel-close"):
                     self.on_activated(sid)
             return GLib.SOURCE_CONTINUE
 
@@ -561,7 +695,7 @@ def main():
     brain.start()
     binds = niri.NiriBinds(
         cfg["game_window_class"],
-        [(cfg["hotkey_price"], "price-check"), ("ALT+x", "unique-scan"), ("ALT+s", "stash-scan")],
+        [(cfg["hotkey_price"], "price-check"), ("ALT+x", "unique-scan"), ("ALT+s", "stash-scan"), ("ALT+w", "home")],
     )
     positions = PositionStore()  # per-panel saved positions (XDG state)
     login_state = LoginState()  # boolean "was logged in" flag (XDG state)
