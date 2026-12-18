@@ -213,7 +213,16 @@ class App:
 
         threading.Thread(target=run, daemon=True).start()
 
+    def cycle_tab(self, step):
+        """LT/RT: previous/next title-bar tab, wrapping. From a view with no
+        tab (a unique scan, an error) RT goes to Home, LT to Stash."""
+        tabs = ["home", "price", "stash"]
+        cur = self.panel.tab
+        i = tabs.index(cur) + step if cur in tabs else (0 if step > 0 else -1)
+        self.on_nav(tabs[i % len(tabs)])
+
     def on_nav(self, tab):
+        self.panel.set_tab(tab)  # now, so LT/RT keep stepping even past an error
         if tab == "home":
             self.open_home()
         elif tab == "stash":
@@ -415,6 +424,8 @@ class App:
             panel.pad_adjust(-1)
         elif value == gamepad.BTN_TR:
             panel.pad_adjust(1)
+        elif value in (gamepad.BTN_TL2, gamepad.BTN_TR2):
+            self.cycle_tab(-1 if value == gamepad.BTN_TL2 else 1)
 
     def on_activated(self, shortcut_id):
         _LOG.info("trigger: %s", shortcut_id)

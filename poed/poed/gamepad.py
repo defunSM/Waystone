@@ -10,7 +10,8 @@ Stick and trigger movement (EV_ABS) is masked off in the kernel with
 EVIOCSMASK, except the D-pad hat axes (this pad reports the D-pad as
 ABS_HAT0X/Y). Otherwise every stick wiggle would wake Python ~1000x/s.
 The left stick is let through only while the panel holds the grab, and is
-turned into the same -1/0/1 events as the D-pad. Key and
+turned into the same -1/0/1 events as the D-pad. So are the analog triggers
+(xpad reports LT/RT as ABS_Z/ABS_RZ), turned into BTN_TL2/BTN_TR2 presses. Key and
 SYN events stay unmasked: evdev only wakes readers on SYN_REPORT, and it
 drops reports that are empty after masking.
 
@@ -41,8 +42,11 @@ BTN_X = 307       # X (xpad)
 BTN_Y = 308       # Y (xpad)
 BTN_TL = 310      # LB
 BTN_TR = 311      # RB
+BTN_TL2 = 312     # LT (pads that report triggers as buttons; xpad's become these)
+BTN_TR2 = 313     # RT
 KEY_RECORD = 167  # Xbox Series Share button (xpad)
 ABS_X, ABS_Y = 0, 1             # left stick
+ABS_Z, ABS_RZ = 2, 5            # xpad analog triggers LT, RT
 ABS_HAT0X, ABS_HAT0Y = 16, 17  # D-pad: -1/0/1
 _EVIOCSMASK = 0x40104593  # _IOW('E', 0x93, struct input_mask)
 _EVIOCGRAB = 0x40044590   # _IOW('E', 0x90, int)
@@ -64,6 +68,8 @@ def events(buf: bytes) -> list[tuple[str, int]]:
             out.append(("hat_x" if code == ABS_HAT0X else "hat_y", value))
         elif type_ == EV_ABS and code in (ABS_X, ABS_Y):
             out.append(("stick_x" if code == ABS_X else "stick_y", value))
+        elif type_ == EV_ABS and code in (ABS_Z, ABS_RZ):
+            out.append(("trig_l" if code == ABS_Z else "trig_r", value))
     return out
 
 
@@ -77,11 +83,21 @@ def stick_dir(value: int, lo: int, hi: int, prev: int) -> int:
     return (x > _ON) - (x < -_ON)
 
 
+def trigger_held(value: int, lo: int, hi: int, prev: bool) -> bool:
+    """Analog trigger pulled past half (released below 30%: hysteresis)."""
+    x = (value - lo) / ((hi - lo) or 1)
+    return x > (_OFF if prev else _ON)
+
+
+def _has_key(key_bits: bytes, code: int) -> bool:
+    return len(key_bits) > code // 8 and bool(key_bits[code // 8] >> (code % 8) & 1)
+
+
 def is_gamepad(key_bits: bytes) -> bool:
     """A real controller reports a south face button (A / Cross). Keyboards
     with a joystick-class interface (NuPhy Air75's if02) don't, and must not
     be grabbed while the panel is open."""
-    return len(key_bits) > BTN_SOUTH // 8 and bool(key_bits[BTN_SOUTH // 8] >> (BTN_SOUTH % 8) & 1)
+    return _has_key(key_bits, BTN_SOUTH)
 
 
 def _key_bits(fd: int) -> bytes:
@@ -127,18 +143,21 @@ class Pad:
         self._grabbed = False
         self._stick: dict[tuple[str, str], int] = {}   # (path, axis) -> last dir
         self._ranges: dict[tuple[str, int], tuple[int, int]] = {}
+        self._trig: dict[tuple[str, str], bool] = {}    # (path, trig_l|r) -> held
+        self._trig_keys: set[str] = set()  # pads with real BTN_TL2: skip their axes
 
     def grab(self, on: bool) -> None:
         """Exclusive access (EVIOCGRAB) to every open controller, or release.
         Controllers found by a later rescan get the current state."""
         self._grabbed = on
         self._stick = {}
+        self._trig = {}
         for path, (fd, _src) in self._watches.items():
             self._set_grab(fd, path)
             self._set_mask(fd)
 
     def _set_mask(self, fd: int) -> None:
-        sticks = (ABS_X, ABS_Y) if self._grabbed else ()
+        sticks = (ABS_X, ABS_Y, ABS_Z, ABS_RZ) if self._grabbed else ()
         for t, allow in ((EV_ABS, (ABS_HAT0X, ABS_HAT0Y) + sticks), (EV_MSC, ())):
             arg, _keep = _mask_arg(t, allow)
             try:
@@ -167,14 +186,17 @@ class Pad:
             except OSError as e:
                 _LOG.debug("skip %s: %s", path, e)
                 continue
-            if not is_gamepad(_key_bits(fd)):
+            bits = _key_bits(fd)
+            if not is_gamepad(bits):
                 os.close(fd)
                 self._ignored.add(path)  # don't reopen it every rescan
                 _LOG.info("ignoring (not a gamepad): %s", os.path.basename(path))
                 continue
             self._set_mask(fd)
-            for axis in (ABS_X, ABS_Y):
+            for axis in (ABS_X, ABS_Y, ABS_Z, ABS_RZ):
                 self._ranges[(path, axis)] = _abs_range(fd, axis)
+            if _has_key(bits, BTN_TL2):
+                self._trig_keys.add(path)
             if self._grabbed:
                 self._set_grab(fd, path)
             src = GLibUnix.fd_add_full(
@@ -200,6 +222,16 @@ class Pad:
             os.close(fd)
             return GLib.SOURCE_REMOVE
         for kind, value in events(buf):
+            if kind.startswith("trig_"):
+                if not self._grabbed or path in self._trig_keys:
+                    continue  # its BTN_TL2/TR2 key events already arrive
+                lo, hi = self._ranges.get((path, ABS_Z if kind == "trig_l" else ABS_RZ), (0, 1023))
+                prev = self._trig.get((path, kind), False)
+                held = trigger_held(value, lo, hi, prev)
+                self._trig[(path, kind)] = held
+                if held and not prev:
+                    self._on_event("key", BTN_TL2 if kind == "trig_l" else BTN_TR2)
+                continue
             if kind.startswith("stick_"):
                 if not self._grabbed:
                     continue  # mask change not applied yet

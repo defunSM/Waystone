@@ -374,6 +374,7 @@ class OverlayPanel:
         self.on_nav = None    # set by the app: a title-bar tab, "home"/"price"/"stash"
         self.on_home = None   # set by the app: Home actions, (action, arg)
         self._tabs: dict[str, Gtk.Button] = {}
+        self.tab: str | None = None  # title-bar tab of the view on screen
         self._home: dict | None = None
         self._home_filter = "all"
         self._requery_id = 0
@@ -571,7 +572,7 @@ class OverlayPanel:
     def _footer(self) -> Gtk.Widget:
         row = Gtk.Box(spacing=12)
         row.add_css_class("poe-footer")
-        for keys, action in (("D-pad", "navigate"), ("A", "toggle"), ("B / Esc", "close")):
+        for keys, action in (("D-pad", "navigate"), ("A", "toggle"), ("LT / RT", "tabs"), ("B / Esc", "close")):
             hint = Gtk.Box(spacing=5)
             hint.append(_label(_esc(keys), "poe-kbd", wrap=False))
             hint.append(_label(_esc(action), "poe-dim", wrap=False))
@@ -1340,6 +1341,7 @@ class OverlayPanel:
 
     def set_tab(self, key: str | None) -> None:
         """Highlight the title-bar tab for the view on screen (None: none)."""
+        self.tab = key
         for k, b in self._tabs.items():
             if k == key:
                 b.add_css_class("poe-tab-on")

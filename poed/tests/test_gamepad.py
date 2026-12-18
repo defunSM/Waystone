@@ -12,14 +12,14 @@ def ev(type_, code, value):
 def test_events_reports_button_downs_and_dpad():
     buf = (ev(0x03, 2, 120) + ev(0x01, 305, 1) + ev(0x01, 167, 1)
            + ev(0x03, gamepad.ABS_HAT0Y, -1) + ev(0, 0, 0))
-    assert gamepad.events(buf) == [
+    assert gamepad.events(buf) == [("trig_l", 120),
         ("key", gamepad.BTN_EAST), ("key", gamepad.KEY_RECORD), ("hat_y", -1)]
 
 
-def test_events_ignores_releases_repeats_triggers_and_partials():
+def test_events_ignores_releases_repeats_and_partials():
     assert gamepad.events(ev(0x01, 305, 0)) == []   # release
     assert gamepad.events(ev(0x01, 167, 2)) == []   # autorepeat
-    assert gamepad.events(ev(0x03, 2, 1)) == []     # trigger (ABS_Z)
+    assert gamepad.events(ev(0x03, 2, 1)) == [("trig_l", 1)]  # trigger (ABS_Z)
     assert gamepad.events(b"\x00" * 7) == []        # partial read
     # D-pad release (hat back to 0) is reported, so held-repeat can stop.
     assert gamepad.events(ev(0x03, gamepad.ABS_HAT0X, 0)) == [("hat_x", 0)]
@@ -66,3 +66,10 @@ def test_is_gamepad_needs_south_button():
     assert not gamepad.is_gamepad(b"")              # ioctl failed
     bits[gamepad.BTN_SOUTH // 8] |= 1 << (gamepad.BTN_SOUTH % 8)
     assert gamepad.is_gamepad(bytes(bits))
+
+
+def test_trigger_held_hysteresis():
+    assert not gamepad.trigger_held(300, 0, 1023, False)   # light touch
+    assert gamepad.trigger_held(700, 0, 1023, False)       # pulled past half
+    assert gamepad.trigger_held(400, 0, 1023, True)        # held: hysteresis
+    assert not gamepad.trigger_held(200, 0, 1023, True)    # released
