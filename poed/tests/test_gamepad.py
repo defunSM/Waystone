@@ -73,3 +73,15 @@ def test_trigger_held_hysteresis():
     assert gamepad.trigger_held(700, 0, 1023, False)       # pulled past half
     assert gamepad.trigger_held(400, 0, 1023, True)        # held: hysteresis
     assert not gamepad.trigger_held(200, 0, 1023, True)    # released
+
+
+def test_regrab_keeps_trigger_state():
+    """Each view change re-shows the panel and calls grab(True) again; that
+    must not forget a held RT (it fired a second tab switch on release)."""
+    pad = gamepad.Pad(lambda *_: None)
+    pad.grab(True)
+    pad._trig[("pad", "trig_r")] = True
+    pad.grab(True)
+    assert pad._trig == {("pad", "trig_r"): True}
+    pad.grab(False)
+    assert pad._trig == {}

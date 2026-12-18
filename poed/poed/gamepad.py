@@ -118,6 +118,13 @@ def _abs_range(fd: int, axis: int) -> tuple[int, int]:
     return -32768, 32767  # xpad
 
 
+def _abs_value(fd: int, axis: int, default: int) -> int:
+    try:
+        return struct.unpack_from("i", fcntl.ioctl(fd, _EVIOCGABS + axis, bytes(24)))[0]
+    except OSError:
+        return default
+
+
 def device_paths(by_id: str = "/dev/input/by-id") -> list[str]:
     return sorted(glob.glob(os.path.join(by_id, "*-event-joystick")))
 
@@ -148,13 +155,28 @@ class Pad:
 
     def grab(self, on: bool) -> None:
         """Exclusive access (EVIOCGRAB) to every open controller, or release.
-        Controllers found by a later rescan get the current state."""
+        Controllers found by a later rescan get the current state.
+
+        The panel calls this on every re-show (each view change), so a call
+        that changes nothing must keep the stick/trigger state: resetting it
+        while RT was still held made the next small trigger movement count
+        as a second pull (two tabs at once, wrapping round)."""
+        if on == self._grabbed:
+            return
         self._grabbed = on
         self._stick = {}
         self._trig = {}
         for path, (fd, _src) in self._watches.items():
             self._set_grab(fd, path)
             self._set_mask(fd)
+            if on:
+                self._seed_triggers(fd, path)
+
+    def _seed_triggers(self, fd: int, path: str) -> None:
+        """A trigger already pulled when the panel opens isn't a new press."""
+        for kind, axis in (("trig_l", ABS_Z), ("trig_r", ABS_RZ)):
+            lo, hi = self._ranges.get((path, axis), (0, 1023))
+            self._trig[(path, kind)] = trigger_held(_abs_value(fd, axis, lo), lo, hi, False)
 
     def _set_mask(self, fd: int) -> None:
         sticks = (ABS_X, ABS_Y, ABS_Z, ABS_RZ) if self._grabbed else ()
